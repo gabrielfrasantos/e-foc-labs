@@ -5,8 +5,9 @@ simulated motor in 3D, then break something on purpose.
 
 | Lab | Status |
 |---|---|
+| 1. Transforms: three currents, two steady numbers | Ready |
 | 7. Load step: a recovery test that cannot fail | Ready |
-| 1–6, 8, 9 | Planned, listed on the home page |
+| 2–6, 8, 9 | Planned, listed on the home page |
 
 ## Run
 
@@ -22,8 +23,8 @@ npm run dev
 - `src/sim/`: motor, inverter and controllers, copied in TypeScript from [e-foc](https://github.com/embedded-pro/e-foc).
 - `src/metrics/`: what a lab measures, and the pass or fail decision.
 - `src/theory/`: the closed forms a learner predicts with.
-- `src/scene/`: the 3D bench (Three.js).
-- `src/ui/`: charts and labels.
+- `src/scene/`: the 3D scenes (Three.js).
+- `src/ui/`: charts, playback and labels.
 - `src/labs/`, `labs/`: one folder and one page per lab.
 
 ## Reference traces
