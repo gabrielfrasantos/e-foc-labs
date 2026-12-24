@@ -13,7 +13,6 @@ const frameBore = 2.6;
 
 const steel = new THREE.MeshStandardMaterial({ color: '#aeb4bb', metalness: 0.85, roughness: 0.38 });
 const lamination = new THREE.MeshStandardMaterial({ color: '#8d949d', metalness: 0.7, roughness: 0.5 });
-const frame = new THREE.MeshStandardMaterial({ color: '#23272e', metalness: 0.5, roughness: 0.42 });
 const north = new THREE.MeshStandardMaterial({ color: '#c1121f', metalness: 0.15, roughness: 0.4 });
 const south = new THREE.MeshStandardMaterial({ color: '#1260ad', metalness: 0.15, roughness: 0.4 });
 const tickMark = new THREE.MeshBasicMaterial({ color: '#e6e8eb' });
@@ -55,7 +54,8 @@ function ringWithHole(shape: THREE.Shape, holeRadius: number): THREE.Shape {
   return shape;
 }
 
-export function buildFrame(): THREE.Group {
+export function buildFrame(colour = '#23272e'): THREE.Group {
+  const frame = new THREE.MeshStandardMaterial({ color: colour, metalness: 0.5, roughness: 0.42 });
   const group = new THREE.Group();
   const shell = extrude(ringWithHole(roundedRectangle(new THREE.Shape(), frameSize, frameSize, 0.7), frameBore), stackDepth + 0.6, frame, 0.05);
   shell.position.z = -front - 0.65;
