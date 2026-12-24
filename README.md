@@ -7,8 +7,9 @@ simulated motor in 3D, then break something on purpose.
 |---|---|
 | 1. Transforms: three currents, two steady numbers | Ready |
 | 2. Alignment: standing still is not the same as settled | Ready |
+| 3. Current step: the good controller fails, the bad one passes | Ready |
 | 7. Load step: a recovery test that cannot fail | Ready |
-| 3–6, 8, 9 | Planned, listed on the home page |
+| 4–6, 8, 9 | Planned, listed on the home page |
 
 ## Run
 

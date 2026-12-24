@@ -1,0 +1,5 @@
+.tag.part { font-weight: 400; font-size: 14px; padding: 0 5px; translate: 50% 0; border-radius: 4px; background: var(--stage); }
+.setup { margin-top: 6px; }
+@container (max-width: 560px) {
+  .stage .tag.part { font-size: 12px; }
+}

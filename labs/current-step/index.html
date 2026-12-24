@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Current step lab</title>
+  <meta name="description" content="An interactive motor-control lab. A current step is applied to a simulated brushless motor, with a 3D motor, a shaft clamp and a glass tube that shows where the voltage goes. The reader predicts the rise time, sees a free rotor spoil the measurement, then finds the test setup that picks the right controller.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+  <link rel="stylesheet" href="../../src/labs/current-step/current-step.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 3: current step</span></nav>
+  <main>
+    <section class="first">
+      <h1>The good controller fails, the bad one passes</h1>
+      <p class="lead">To test a current controller you ask for 5 A at once and look at what comes back. If the rotor is free to turn while you do that, the plot says more about the rotor than about the controller.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="A motor, with a clamp on its shaft in the clamped test. Beside it stands a glass tube whose coloured layers show where the voltage goes: into the winding resistance, into its inductance, and against the voltage of the turning rotor."></canvas>
+            <span class="tag part" data-anchor="0">resistance</span>
+            <span class="tag part" data-anchor="1">inductance</span>
+            <span class="tag part" data-anchor="2">rotor</span>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="0" max="10" step="0.05" value="0" aria-label="Time after the step, in milliseconds">
+            <output id="clock" for="time"></output>
+          </div>
+          <p class="small soft" style="margin-top:8px">The tube shows where the voltage goes: into the winding's resistance, into its inductance while the current changes, and against the turning rotor. Played 1000 times slower than real.</p>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <label class="slider" for="bandwidth"><span>Current-loop bandwidth <output id="bandwidth-out"></output></span><input type="range" id="bandwidth" min="1000" max="4000" step="500" value="2000"></label>
+          <fieldset class="loops">
+            <legend>How you test</legend>
+            <label class="check"><input type="radio" name="setup" value="free" checked> <span>Step <i>i</i><sub>q</sub>, rotor free</span></label>
+            <label class="check"><input type="radio" name="setup" value="clamped"> <span>Step <i>i</i><sub>q</sub>, rotor clamped</span></label>
+            <label class="check"><input type="radio" name="setup" value="direct"> <span>Step <i>i</i><sub>d</sub>, rotor free</span></label>
+          </fieldset>
+          <div class="guess" style="margin-top:12px">
+            <label for="guess-rise">Rise from 10 to 90 % with the rotor clamped, ms<small id="rise-check"></small></label><input type="number" id="guess-rise" min="0" step="0.1" inputmode="decimal">
+            <label for="guess-end">Current after 10 ms with the rotor free, A<small id="end-check"></small></label><input type="number" id="guess-end" min="0" step="0.1" inputmode="decimal">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p>A well-tuned current loop behaves like one exponential with the bandwidth <i>ω</i>. It rises from 10 to 90 % in 2.2 / <i>ω</i>.</p>
+            <p>A free rotor speeds up, and its own voltage grows as a straight ramp. The controller's integral follows a ramp, but always the same distance behind. That distance is a missing share of current, <i>x</i> / (1 + <i>x</i>):</p>
+            <div class="formula"><math display="block"><mi>x</mi><mo>=</mo><mfrac><mrow><mn>1.5</mn><msup><mrow><mo>(</mo><mi>p</mi><mi>ψ</mi><mo>)</mo></mrow><mn>2</mn></msup></mrow><mrow><mi>J</mi><mi>R</mi><mi>ω</mi></mrow></mfrac></math></div>
+            <p>For this motor <i>pψ</i> = 0.0256 Wb, <i>J</i> = 7.06 × 10<sup>−6</sup> kg·m² and <i>R</i> = 0.36 Ω.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="rise"></b><span>rise from 10 to 90 %, ms</span></div>
+        <div><b id="end"></b><span>current at the end, A</span></div>
+        <div><b id="speed"></b><span>rotor speed after 10 ms, rpm</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="current-chart" role="img" aria-label="Current against time"></svg>
+        <svg id="voltage-chart" role="img" aria-label="The parts of the voltage against time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p style="margin-top:14px"><b>With a free rotor the current stops short and stays there.</b> It looks as if the integral were too weak. It is not: watch the rotor's voltage climb in the tube. The controller chases it and never catches up while the rotor speeds up. Clamp the rotor, and the same controller reaches 5 A.</p>
+      <p><b>You may not need a clamp.</b> A current along the magnet, <i>i</i><sub>d</sub>, makes no torque. If the rotor is aligned, a step on <i>i</i><sub>d</sub> gives the same plot as the clamped test.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Time, ms</th><th>Current, A</th><th>Resistance, V</th><th>Inductance, V</th><th>Rotor, V</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the test</h2>
+      <p>Four controllers were designed for 2000 rad/s. Three contain a mistake. Find a setup and limits that pass only the good one.</p>
+      <div class="trial">
+        <div>
+          <label for="test-setup">How you test</label>
+          <select class="setup" id="test-setup"><option value="free">Step iq, rotor free</option><option value="clamped">Step iq, rotor clamped</option><option value="direct">Step id, rotor free</option></select>
+          <label class="slider" for="limit-rise" style="margin-top:12px"><span>Rise at most <output id="limit-rise-out"></output></span><input type="range" id="limit-rise" min="0.5" max="5" step="0.1" value="1.3"></label>
+          <label class="slider" for="limit-overshoot"><span>Overshoot at most <output id="limit-overshoot-out"></output></span><input type="range" id="limit-overshoot" min="0" max="20" step="1" value="10"></label>
+          <label class="slider" for="limit-error"><span>Error at the end at most <output id="limit-error-out"></output></span><input type="range" id="limit-error" min="1" max="40" step="1" value="10"></label>
+        </div>
+        <div>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px">With a free rotor, no limits rescue this test. The controller with twice the resistance has a stronger integral, so it trails the rotor less and looks better. Tune by that plot and you walk away from the right gains. Doubling the resistance is an easy mistake: datasheets often give it between two terminals, which is twice the value of one phase.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>Your logger records once per millisecond. Can it check a loop with 4000 rad/s?</p><details><summary>Answer</summary><p>No. That loop rises in about 0.5 ms, so the whole rise fits between two samples. Here such a logger reads 0.82 ms for a real 0.48 ms. Record at the rate of the control loop.</p></details></div>
+        <div><p>You bolt a flywheel with nine times the rotor's inertia to the shaft. Is the free test good enough now?</p><details><summary>Answer</summary><p>Nearly. The total inertia is ten times as large, so the current misses by about 2 % instead of 16 %. A heavy load is a cheap clamp for a short test.</p></details></div>
+        <div><p>Does a real drive have this error when it accelerates?</p><details><summary>Answer</summary><p>Yes, with this simple controller. The usual cure is to add the rotor's voltage to the output, calculated from the measured speed. Then the integral has no ramp left to chase.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The motor is the same simulated Teknic M-2310P as in the other labs, with the same 20 kHz current controller. The clamp holds perfectly.</p>
+      <p>Left out: the delay between measuring the current and changing the voltage, sensor noise, PWM ripple, and an inductance that changes with current. The delay matters most at a high bandwidth, and gets a lab of its own.</p>
+      <p>Theory: <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/current-loop-pi.md">e-foc, current loop PI</a>.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the slot count and the winding are typical, not the real motor's.</footer>
+  <script type="module" src="../../src/labs/current-step/main.ts"></script>
+</body>
+</html>

@@ -38,6 +38,7 @@ button { min-height: 44px; padding: 8px 18px; border: 1px solid var(--accent); b
 button.main { background: var(--accent); color: var(--on-accent); min-width: 128px; }
 :focus-visible { outline: 3px solid var(--current); outline-offset: 2px; }
 input[type='number'] { width: 7.5em; min-height: 44px; padding: 6px 10px; border: 1px solid var(--soft); border-radius: 4px; background: var(--bg); }
+select { width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--soft); border-radius: 4px; background: var(--bg); }
 input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--accent); }
 input[type='checkbox'], input[type='radio'] { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); flex: none; }
 .check { display: flex; gap: 10px; align-items: center; min-height: 44px; }
