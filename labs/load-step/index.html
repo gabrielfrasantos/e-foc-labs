@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Load step lab</title>
+  <meta name="description" content="An interactive motor-control lab. A 3D brushless motor holds 20 rad/s while a weight is hooked onto its shaft. The reader predicts the speed dip and the recovery time, plays the run in slow motion, then repairs an acceptance test that passes broken speed loops.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/load-step/lab.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 7: load step</span></nav>
+  <main>
+    <section class="first">
+      <h1>A load test that cannot fail</h1>
+      <p class="lead">A motor holds 20 rad/s. Then a weight is hooked onto its shaft. Predict how far the speed drops and how long it takes to come back. Then find out why a real test of exactly this would also pass broken speed loops.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="A brushless motor with an open front. A needle on the rotor turns beside a white reference needle, and a weight hangs from the shaft."></canvas>
+            <svg id="leaders" aria-hidden="true"></svg>
+            <div class="callout" data-anchor="needle" style="left:3%;top:4%">Rotor: <span id="live-speed" class="number"></span> rad/s</div>
+            <div class="callout right" data-anchor="reference" style="right:3%;top:4%">White needle: exactly 20 rad/s</div>
+            <div class="callout right" data-anchor="coil" style="right:3%;top:62%">Coils glow with their phase current</div>
+            <div class="callout" data-anchor="load" style="left:3%;top:62%" id="load-label"></div>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="-50" max="400" step="1" value="-50" aria-label="Time after the load arrives, in milliseconds">
+            <output id="clock" for="time"></output>
+          </div>
+          <fieldset class="loops speeds">
+            <legend class="small soft">Slow motion</legend>
+            <label class="check"><input type="radio" name="slow" value="10"> 10 times</label>
+            <label class="check"><input type="radio" name="slow" value="40" checked> 40 times</label>
+            <label class="check"><input type="radio" name="slow" value="100"> 100 times</label>
+          </fieldset>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <p>Write down both numbers before you press Play. A wrong guess teaches more than none.</p>
+          <label class="slider" for="torque"><span>Load torque <output id="torque-out"></output></span><input type="range" id="torque" min="0.5" max="6" step="0.5" value="2"></label>
+          <label class="slider" for="bandwidth"><span>Speed-loop bandwidth <output id="bandwidth-out"></output></span><input type="range" id="bandwidth" min="40" max="160" step="10" value="100"></label>
+          <div class="guess">
+            <label for="guess-dip">Largest speed error, rad/s<small id="dip-check"></small></label><input type="number" id="guess-dip" min="0" step="0.1" inputmode="decimal">
+            <label for="guess-time">Time until it stays within ±0.25 rad/s, ms<small id="time-check"></small></label><input type="number" id="guess-time" min="0" step="1" inputmode="numeric">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p>The rotor inertia is <i>J</i> = 7.06 × 10<sup>−6</sup> kg·m². With this controller, and friction left out, the speed error after a load torque <i>T</i> is the difference of two exponentials:</p>
+            <div class="formula"><math display="block"><mi>e</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mfrac><mi>T</mi><mrow><msqrt><mn>2</mn></msqrt><mi>J</mi><mi>ω</mi></mrow></mfrac><mrow><mo>(</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>0.29</mn><mi>ω</mi><mi>t</mi></mrow></msup><mo>−</mo><msup><mi>e</mi><mrow><mo>−</mo><mn>1.71</mn><mi>ω</mi><mi>t</mi></mrow></msup><mo>)</mo></mrow></math></div>
+            <p>Here <i>ω</i> is the bandwidth in rad/s. The error is largest at <i>t</i> = 1.25 / <i>ω</i>, where it reaches 0.41 <i>T</i> / (<i>J</i> <i>ω</i>). After that only the slow exponential is left. Set it equal to the band and solve for <i>t</i>.</p>
+          </details>
+          <fieldset class="loops">
+            <legend>Loop on the bench</legend>
+            <label class="check"><input type="radio" name="loop" value="yours" checked> Your loop</label>
+            <label class="check"><input type="radio" name="loop" value="slow"> Broken: half the bandwidth</label>
+            <label class="check"><input type="radio" name="loop" value="no-integral"> Broken: no integral term</label>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="dip"></b><span>largest speed error, rad/s</span></div>
+        <div><b id="recovery"></b><span>to stay within ±0.25 rad/s, ms</span></div>
+        <div><b id="lost"></b><span>behind the white needle after 400 ms</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="speed-chart" role="img" aria-label="Speed against time"></svg>
+        <svg id="current-chart" role="img" aria-label="Current against time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p class="small soft">Dotted line: the formula, for your loop. Green line and strip: 20 rad/s and the test band. The simulated speed drops slightly further than the formula because the controller only looks once per millisecond.</p>
+      <p><b>With your loop the speed comes back, but the angle does not.</b> The gap between the needles is the time the rotor spent too slow. A speed loop never repays it. If the angle matters, you need a position loop.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Time, ms</th><th>Speed, rad/s</th><th>Current, A</th><th>Motor torque, mN·m</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the test</h2>
+      <p>A recovery test needs a band and a time limit. The sliders start at the values that e-foc 4.0.0 used for this load: ±2.0 rad/s and 50 ms. (It also allowed a speed error of up to 4.0 rad/s, which none of these loops reaches.) Two of the three loops below are broken on purpose. Change the test until only your loop passes.</p>
+      <div class="trial">
+        <div>
+          <label class="slider" for="band"><span>Band <output id="band-out"></output></span><input type="range" id="band" min="-2" max="0.7" step="0.01" value="0.301"></label>
+          <label class="slider" for="limit"><span>Time limit <output id="limit-out"></output></span><input type="range" id="limit" min="10" max="400" step="10" value="50"></label>
+          <label class="check"><input type="checkbox" id="guard"> Reject a run that never leaves the band</label>
+        </div>
+        <div>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px">With a ±2.0 rad/s band your loop never leaves it, so its recovery time is 0 ms. That is not a fast recovery. It is a measurement that never happened. e-foc fixed its test in December 2026: the band is now ±0.25 rad/s, about a fifth of the measured error, and a run that never leaves the band fails.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>You double the load torque. What happens to the largest error, and to the recovery time?</p><details><summary>Answer</summary><p>The error doubles, because the loop is linear. The recovery time grows by only ln 2 / (0.29 <i>ω</i>), about 24 ms at 100 rad/s. Try it.</p></details></div>
+        <div><p>Without the integral term the speed settles. Why is it still wrong?</p><details><summary>Answer</summary><p>A proportional controller needs an error to ask for current. The load needs a steady current, so a steady error stays. Put that loop on the bench and watch the gap between the needles keep growing.</p></details></div>
+        <div><p>Why not make the band as narrow as possible?</p><details><summary>Answer</summary><p>On a real drive, sensor noise and torque ripple would push the speed out of a very narrow band for ever. Choose a band above the ripple at rest and well below the error you expect.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The simulator is a TypeScript copy of e-foc's motor model, its 20 kHz current loop and its 1 kHz speed loop. Given the same inputs, it stays within 0.01 rad/s of runs recorded from the firmware's own code. The motor is a Teknic M-2310P with its nominal data.</p>
+      <p>Left out here: current-sensor noise, encoder steps, dead time, cogging, dry friction, PWM ripple, and the weight's own inertia. The firmware also adds a small test current for its online identification. That moves its recovery time from 71 ms to 84 ms for the 2 mN·m load.</p>
+      <p>Theory: <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/speed-loop-pi.md">e-foc, speed loop PI</a>.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the slot count and the winding are typical, not the real motor's.</footer>
+  <script type="module" src="../../src/labs/load-step/main.ts"></script>
+</body>
+</html>

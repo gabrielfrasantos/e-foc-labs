@@ -1,0 +1,23 @@
+import '@fontsource-variable/literata';
+
+interface Lab {
+  readonly name: string;
+  readonly teaches: string;
+  readonly path?: string;
+}
+
+const labs: readonly Lab[] = [
+  { name: 'Transforms', teaches: 'Three phase currents become two steady numbers, if you use the electrical angle.' },
+  { name: 'Alignment', teaches: 'The rotor swings like a pendulum before it settles. Forget the pole pairs and it settles wrong.' },
+  { name: 'Current step', teaches: 'Lock the rotor, or the back-EMF makes a good controller look bad.' },
+  { name: 'Delay and margin', teaches: 'One and a half control periods of delay limit how fast a loop can be.' },
+  { name: 'True against measured', teaches: 'The controller can see a perfect current while the torque is wrong.' },
+  { name: 'Offset, gain and dead time', teaches: 'Each hardware error leaves ripple at its own frequency.' },
+  { name: 'Load step', teaches: 'A recovery test that never leaves its band has measured nothing.', path: 'labs/load-step/index.html' },
+  { name: 'Saturation', teaches: 'What the integral does while the drive is at its limit.' },
+  { name: 'Identification', teaches: 'Datasheet values are line to line. The factors of 2 and √3 matter.' },
+];
+
+document.getElementById('labs')!.innerHTML = labs
+  .map(({ name, teaches, path }, i) => `<li><b>${i + 1}. ${path ? `<a href="${path}">${name}</a>` : name}</b><span>${teaches}</span><span class="soft">${path ? 'Ready' : 'Planned'}</span></li>`)
+  .join('');
