@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>e-foc labs</title>
+  <meta name="description" content="Home page of a set of motor-control labs. It lists nine experiments on field-oriented control, from transforms to parameter identification, and links to the ones that are ready.">
+  <link rel="stylesheet" href="/src/styles.css">
+  <style>
+    ol { list-style: none; margin: 0; padding: 0; }
+    li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 4.5em; gap: 4px 28px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+    li b { font-size: 20px; font-weight: 600; }
+    @media (max-width: 700px) { li { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="first" style="padding-top:clamp(28px,6vw,72px)">
+      <h1>Learn field-oriented control by measuring it</h1>
+      <p class="lead">Each lab has the same three steps. Predict a number. Measure it on a simulated motor. Then break something on purpose and see which measurement notices.</p>
+      <p class="soft">The motor model and the controllers are copies of those in <a href="https://github.com/embedded-pro/e-foc">e-foc</a>, a motor controller for real hardware, and are tested against it.</p>
+    </section>
+    <section>
+      <ol id="labs"></ol>
+    </section>
+  </main>
+  <script type="module" src="/src/home.ts"></script>
+</body>
+</html>
