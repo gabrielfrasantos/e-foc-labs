@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delay and margin lab</title>
+  <meta name="description" content="An interactive motor-control lab. In 3D, the corrections of a current controller ride a conveyor belt to the winding, so each one arrives late. The reader predicts the phase margin and the fastest stable loop, measures both, then finds out why a simulation without delay approves loops that oscillate.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+  <link rel="stylesheet" href="../../src/labs/delay/delay.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 4: delay and margin</span></nav>
+  <main>
+    <section class="first">
+      <h1>Every correction arrives late</h1>
+      <p class="lead">A digital controller measures the current, calculates a voltage, and applies it a little later. By then the current has moved on. A slow loop does not notice. A fast loop corrects an error that is already gone, and starts to swing.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="A controller sends blocks along a conveyor belt to a glass tube with a copper winding around it. Each block is the voltage of one control period. The red liquid in the tube is the current, and a green ring marks the request."></canvas>
+            <span class="tag part" data-anchor="controller">controller</span>
+            <span class="tag part" data-anchor="belt" id="belt-tag">on its way</span>
+            <span class="tag part" data-anchor="request">5 A</span>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="0" max="1500" step="5" value="0" aria-label="Time after the step, in microseconds">
+            <output id="clock" for="time"></output>
+          </div>
+          <p class="small soft" style="margin-top:8px">Each block is the voltage of one 50 µs period. Orange raises the current, blue lowers it. Played 10 000 times slower than real.</p>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <label class="slider" for="bandwidth"><span>Current-loop bandwidth <output id="bandwidth-out"></output></span><input type="range" id="bandwidth" min="2000" max="24000" step="1000" value="8000"></label>
+          <fieldset class="loops">
+            <legend>A voltage starts to act</legend>
+            <label class="check"><input type="radio" name="delay" value="0"> at once</label>
+            <label class="check"><input type="radio" name="delay" value="1" checked> one period later, as in e-foc</label>
+            <label class="check"><input type="radio" name="delay" value="2"> two periods later</label>
+          </fieldset>
+          <div class="guess" style="margin-top:12px">
+            <label for="guess-margin">Phase margin of this loop, °<small id="margin-check"></small></label><input type="number" id="guess-margin" step="1" inputmode="decimal">
+            <label for="guess-limit">Bandwidth where it starts to oscillate, rad/s<small id="limit-check"></small></label><input type="number" id="guess-limit" min="0" step="100" inputmode="decimal">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p>A voltage held for a whole period acts, on average, half a period after it starts. One period of waiting makes the total delay <i>T</i><sub>d</sub> = 1.5 periods, or 75 µs.</p>
+            <p>Without delay, this loop has a phase margin of 90°. The delay takes away <i>ω</i> <i>T</i><sub>d</sub>, in radians:</p>
+            <div class="formula"><math display="block"><mi>φ</mi><mo>=</mo><mn>90</mn><mo>°</mo><mo>−</mo><mi>ω</mi><msub><mi>T</mi><mi mathvariant="normal">d</mi></msub><mo>·</mo><mfrac><mrow><mn>180</mn><mo>°</mo></mrow><mi>π</mi></mfrac></math></div>
+            <p>The loop oscillates when nothing is left of the 90°.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="overshoot"></b><span>overshoot</span></div>
+        <div><b id="margin"></b><span>phase margin</span></div>
+        <div><b id="gain"></b><span>gain it can still take before it oscillates</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="current-chart" role="img" aria-label="Current against time"></svg>
+        <svg id="voltage-chart" role="img" aria-label="The voltage the controller asks for and the voltage applied, against time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p style="margin-top:14px"><b>Look at the second chart.</b> The applied voltage is a copy of what the controller asked for, one period late. Raise the bandwidth, and the current passes 5 A while the old, large voltages are still on the belt.</p>
+      <p><b>The formula is too kind near the limit.</b> It says this loop breaks at 20 900 rad/s. In the simulator it breaks at 18 200. The formula treats the controller as if it worked without steps in time. That is fine for a slow loop and wrong for a fast one, so measure the limit when you go near it.</p>
+      <p class="small soft">The margin is measured the way a loop analyser does it: a small sine on the request, and the phase between the error and the current at the frequency where both are equally large.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Time, µs</th><th>Current, A</th><th>Asked for, V</th><th>Applied, V</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the approval</h2>
+      <p>You must approve or reject four loops with a 5 A step. In service the motor also carries large currents. They saturate the iron, and the inductance falls to half. A good decision approves the loops that survive this and rejects the others.</p>
+      <div class="trial">
+        <div>
+          <label for="where">Where you test</label>
+          <select id="where"><option value="0">A simulation without the delay</option><option value="1">The drive, with its delay</option></select>
+          <label class="slider" for="limit" style="margin-top:12px"><span>Overshoot at most <output id="limit-out"></output></span><input type="range" id="limit" min="0" max="100" step="5" value="60"></label>
+        </div>
+        <div>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px">The simulation without delay approves all four at any limit, because without the wait all four are good. The missing 50 µs is the whole problem. On the drive, a loop with 50 % overshoot settles neatly on the bench, but it has no room for a motor that changes. Half the inductance is the same as twice the gain. The overshoot of a small step is your warning.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>You double the PWM frequency and keep the same margin. How much faster can the loop be?</p><details><summary>Answer</summary><p>Twice as fast. The delay counts in periods, and each period is now half as long.</p></details></div>
+        <div><p>You buy a processor that needs no time at all. Is the delay gone?</p><details><summary>Answer</summary><p>No. Each voltage is still held for a period, which counts as half a period of delay. The formula promises three times the bandwidth at the same margin. For 45° the simulator gives a bit less than that.</p></details></div>
+        <div><p>A textbook calls a phase margin of 45° safe. Is it, for this motor?</p><details><summary>Answer</summary><p>Not if the inductance can halve. By the formula, 45° is about 10 500 rad/s. That loop is stable on the bench and oscillates when the iron saturates.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The motor is the same simulated Teknic M-2310P as in the other labs, and the controller is the same 20 kHz current controller. The current points along the magnet, so the rotor stands still. The inductance in service is simply half: this is a chosen worst case, not a value from the datasheet.</p>
+      <p>Left out: the time of the current measurement itself, sensor noise, PWM ripple, and the turning rotor. A real drive has a little more delay than this one.</p>
+      <p>Theory: <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/closed-loop-control.md">e-foc, closed-loop control</a>, section 7.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The belt is a picture of time. A real drive keeps the waiting voltage in a register.</footer>
+  <script type="module" src="../../src/labs/delay/main.ts"></script>
+</body>
+</html>

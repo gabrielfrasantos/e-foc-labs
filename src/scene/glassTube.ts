@@ -1,19 +1,18 @@
 import * as THREE from 'three';
 
-const radius = 0.85;
-const bottom = -4.1;
+export const radius = 0.85;
+export const bottom = -4.1;
 const glassHeight = 8.4;
-const unitsPerVolt = 1;
-const colours = ['#d07f1e', '#1d9a72', '#2f7fd6'];
 
-// A glass tube filled with the parts of a voltage, stacked in the order given. The height is the sum.
-export class VoltageTube {
+// A glass tube filled with coloured layers, stacked in the order given. One unit of a value is one unit high.
+export class GlassTube {
   readonly group = new THREE.Group();
   private readonly parts: THREE.Mesh[];
-  private readonly middles = colours.map(() => new THREE.Vector3());
+  private readonly middles: THREE.Vector3[];
 
-  constructor(x: number) {
+  constructor(x: number, colours: readonly string[]) {
     this.group.position.x = x;
+    this.middles = colours.map(() => new THREE.Vector3());
     const liquid = new THREE.CylinderGeometry(radius, radius, 1, 56);
     this.parts = colours.map((color) => new THREE.Mesh(liquid, new THREE.MeshStandardMaterial({ color, roughness: 0.4 })));
     const glass = new THREE.Mesh(
@@ -27,10 +26,10 @@ export class VoltageTube {
     this.group.add(...this.parts, foot, glass);
   }
 
-  fill(volts: readonly number[]): void {
+  fill(values: readonly number[]): void {
     let level = bottom;
     this.parts.forEach((part, i) => {
-      const height = Math.max(volts[i]!, 0) * unitsPerVolt;
+      const height = Math.min(Math.max(values[i]!, 0), bottom + glassHeight - level);
       part.visible = height > 0.01;
       part.scale.y = Math.max(height, 0.01);
       part.position.y = level + height / 2;

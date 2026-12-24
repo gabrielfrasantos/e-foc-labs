@@ -10,7 +10,7 @@ const labs: readonly Lab[] = [
   { name: 'Transforms', teaches: 'Three phase currents become two steady numbers, if you use the electrical angle.', path: 'labs/transforms/index.html' },
   { name: 'Alignment', teaches: 'A swinging rotor stands still twice per swing, exactly where it is most wrong.', path: 'labs/alignment/index.html' },
   { name: 'Current step', teaches: 'With a free rotor, the good controller fails its test and a bad one passes.', path: 'labs/current-step/index.html' },
-  { name: 'Delay and margin', teaches: 'One and a half control periods of delay limit how fast a loop can be.' },
+  { name: 'Delay and margin', teaches: 'A simulation without the delay approves a loop that oscillates on the real drive.', path: 'labs/delay/index.html' },
   { name: 'True against measured', teaches: 'The controller can see a perfect current while the torque is wrong.' },
   { name: 'Offset, gain and dead time', teaches: 'Each hardware error leaves ripple at its own frequency.' },
   { name: 'Load step', teaches: 'A recovery test that never leaves its band has measured nothing.', path: 'labs/load-step/index.html' },
