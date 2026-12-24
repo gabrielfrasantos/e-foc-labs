@@ -6,6 +6,7 @@ import { drawChart } from '../../ui/chart';
 import { createScene, element, input } from '../../ui/dom';
 import { Playback } from '../../ui/playback';
 import { bindScrub } from '../../ui/scrub';
+import { placeTags } from '../../ui/tags';
 import { Tween } from '../../ui/tween';
 import type { CheckName, ReaderName } from './experiment';
 import { checkNames, checks, currentsAt, meterAngle, motor, readTurn, readerNames, readers, recordCurrents, view } from './experiment';
@@ -23,7 +24,6 @@ let samples = everyDegree();
 let factor = 0; // moves smoothly between the steps of the slider
 const playback = new Playback({ start: axis.start, end: axis.end, perSecond: 30 }, refresh);
 const unwinding = new Tween();
-const tags = [...document.querySelectorAll<HTMLElement>('.tag')];
 const space = createSpace();
 
 function everyDegree(): TurnSample[] {
@@ -32,16 +32,9 @@ function everyDegree(): TurnSample[] {
 
 function createSpace(): CurrentSpace | undefined {
   return createScene(element('stage'), () => {
-    const created: CurrentSpace = new CurrentSpace(element<HTMLCanvasElement>('scene'), () => placeTags(created));
+    const created: CurrentSpace = new CurrentSpace(element<HTMLCanvasElement>('scene'), () => placeTags((anchor) => created.locate(anchor as SpaceAnchor)));
     return created;
   });
-}
-
-function placeTags(shown: CurrentSpace): void {
-  for (const tag of tags) {
-    const { x, y } = shown.locate(tag.dataset['anchor'] as SpaceAnchor);
-    tag.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-  }
 }
 
 const axisNames = () => (input('factor').valueAsNumber === 0 ? ['α', 'β'] : ['d', 'q']) as [string, string];

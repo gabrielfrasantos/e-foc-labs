@@ -6,6 +6,7 @@
 .stage svg circle { fill: var(--soft); }
 .callout { position: absolute; max-width: 25%; font-size: 14px; line-height: 1.3; pointer-events: none; }
 .callout.right { text-align: right; }
+.tag { position: absolute; left: 0; top: 0; font-size: 15px; font-weight: 600; pointer-events: none; white-space: nowrap; }
 .without-scene > :not(.failed) { visibility: hidden; }
 .failed { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; }
 .transport { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; margin-top: 12px; }
@@ -55,12 +56,17 @@ th { font-weight: 600; position: sticky; top: 0; background: var(--bg); }
   .stage .callout { position: static; max-width: none; text-align: left; padding: 3px 14px; }
   .stage .callout:last-child { padding-bottom: 12px; }
 }
+.outcome td, .outcome th { padding-block: 11px; font-size: 16px; }
+.outcome th:first-child, .outcome td:first-child { text-align: left; padding-left: 0; font-weight: 600; }
+.outcome td:last-child, .outcome th:last-child { padding-right: 0; white-space: nowrap; }
+
 @media (max-width: 860px) {
   .bench .predict { order: -1; }
   .bench, .trial, .questions { grid-template-columns: minmax(0, 1fr); }
   .stage canvas { height: 440px; }
 }
 @media (max-width: 480px) {
+  .outcome td, .outcome th { padding-inline: 5px; font-size: 14px; }
   .transport { grid-template-columns: auto minmax(0, 1fr); }
   .transport input { grid-column: 1 / -1; order: 3; }
   .figures { gap: 14px; }
