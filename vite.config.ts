@@ -16,6 +16,7 @@ export default defineConfig({
         trueTorque: resolve(import.meta.dirname, 'labs/true-torque/index.html'),
         saturation: resolve(import.meta.dirname, 'labs/saturation/index.html'),
         identification: resolve(import.meta.dirname, 'labs/identification/index.html'),
+        modes: resolve(import.meta.dirname, 'labs/modes/index.html'),
         loadStep: resolve(import.meta.dirname, 'labs/load-step/index.html'),
       },
     },
