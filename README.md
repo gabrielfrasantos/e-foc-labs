@@ -12,7 +12,8 @@ simulated motor in 3D, then break something on purpose.
 | 5. True against measured: the log is perfect and the torque is wrong | Ready |
 | 6. Offset, gain and dead time: count the bumps to find the fault | Ready |
 | 7. Load step: a recovery test that cannot fail | Ready |
-| 8, 9 | Planned, listed on the home page |
+| 8. Saturation: hold the wheel, let go, and watch the integral pay back | Ready |
+| 9 | Planned, listed on the home page |
 
 ## Run
 
