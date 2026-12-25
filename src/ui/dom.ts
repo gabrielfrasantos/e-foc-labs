@@ -5,7 +5,8 @@ export const input = (id: string) => element<HTMLInputElement>(id);
 export function createScene<T>(stage: HTMLElement, create: () => T): T | undefined {
   try {
     return create();
-  } catch {
+  } catch (error) {
+    console.error(error);
     stage.classList.add('without-scene');
     stage.insertAdjacentHTML('beforeend', '<p class="failed">Your browser cannot show 3D graphics (WebGL). The charts and the test below still work.</p>');
     return undefined;

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Torque, speed or position lab</title>
+  <meta name="description" content="An interactive motor-control lab. The reader pushes the same wheel in torque, speed and position mode, predicts the current and the speed, and watches the push and the motor as two arrows in 3D. Then three machines each need the one mode that does their job.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+  <link rel="stylesheet" href="../../src/labs/modes/modes.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 10: torque, speed or position</span></nav>
+  <main>
+    <section class="first">
+      <h1>Push the wheel and feel the mode</h1>
+      <p class="lead">A motor can only make torque. Whether it seems to control torque, speed or position depends on one question: what does the controller compare with its request? Push the same wheel in all three modes, and it feels like three different machines.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="A motor with a steel wheel and a knob on its rim. A green arrow on the knob is your push, a red arrow the force of the motor. The orange spoke is the wheel, the white needle where it would be without the push."></canvas>
+            <span class="tag part push" data-anchor="push" id="push-tag"></span>
+            <span class="tag part motor" data-anchor="motor" id="motor-tag"></span>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="0" max="3000" step="10" value="0" aria-label="Time after the start, in milliseconds">
+            <output id="clock" for="time"></output>
+          </div>
+          <p class="small soft" style="margin-top:8px">The push lasts from 0.5 to 1.5 s. The orange spoke is the wheel, the white needle is where it would be without your push. Played 4 times slower than real.</p>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <fieldset class="loops">
+            <legend>The controller gets</legend>
+            <label class="check"><input type="radio" name="mode" value="torque" checked> a torque: 0 N·m</label>
+            <label class="check"><input type="radio" name="mode" value="speed"> a speed: 1 turn per second</label>
+            <label class="check"><input type="radio" name="mode" value="position"> a position: 0°</label>
+          </fieldset>
+          <label class="slider" for="push" style="margin-top:12px"><span>You push back with <output id="push-out"></output></span><input type="range" id="push" min="0.01" max="0.13" step="0.01" value="0.03"></label>
+          <p>The motor makes 0.0384 N·m per ampere, 3 A at most. A push of 0.01 N·m that nothing holds changes the speed by 5.6 turns per second, every second.</p>
+          <div class="guess">
+            <label for="guess-current">Motor current at the end of the push, A<small id="current-check"></small></label><input type="number" id="guess-current" step="0.01" inputmode="decimal">
+            <label for="guess-speed">Speed at the end of the push, turns per second<small id="speed-check"></small></label><input type="number" id="guess-speed" step="0.1" inputmode="decimal">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p><b>Torque:</b> the request is zero, so the motor does nothing. Your push alone decides the speed, for one second.</p>
+            <p><b>Speed and position:</b> once the wheel has settled, it no longer speeds up or slows down. Then the motor must push exactly as hard as you do. Divide your push by 0.0384.</p>
+            <p>If that is more than 3 A, you win, in every mode. Only what is left of your push then changes the speed.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="current"></b><span>motor current at the end of the push, A</span></div>
+        <div><b id="speed"></b><span>speed at the end of the push, turns per second</span></div>
+        <div><b id="shift"></b><span>shift at the end of the push</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="torque-chart" role="img" aria-label="Push and motor torque against time"></svg>
+        <svg id="speed-chart" role="img" aria-label="Speed of the wheel against time"></svg>
+        <svg id="shift-chart" role="img" aria-label="How far the push shifts the wheel, against time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p style="margin-top:14px"><b>Torque mode gives way.</b> The motor keeps its promise, which is 0 N·m, and does not care where the wheel goes. That is how you teach a robot arm by hand.</p>
+      <p><b>Speed mode gives way a little and stays there.</b> The speed comes back, but the wheel remains a few degrees behind for as long as you push. The integral needs that lost angle to know how hard to push.</p>
+      <p><b>Position mode comes back while you still push.</b> It uses the same current as speed mode. The difference is one more loop, which sees the lost angle and asks for speed until it is gone.</p>
+      <p><b>Now push with 0.12 N·m or more.</b> The motor is at its limit and loses in every mode. After you let go, speed mode forgets the lost turns. Position mode goes back for each of them, at up to 4 turns per second.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Time, ms</th><th>Push, N·m</th><th>Motor, N·m</th><th>Speed, turns/s</th><th>Shift, °</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the machine</h2>
+      <p>Three machines use this motor. Position mode holds best, so somebody chose it for all of them. Give each machine the mode that does its job. Each mode gets one fixed request.</p>
+      <div class="trial">
+        <div class="jobs">
+          <label>Conveyor belt: 1 turn per second, within 5 %, also after one more box
+            <select data-job="conveyor"><option value="torque">Torque</option><option value="speed">Speed</option><option value="position" selected>Position</option></select></label>
+          <label>Robot joint: keep the angle within 2° with a weight on the arm
+            <select data-job="joint"><option value="torque">Torque</option><option value="speed">Speed</option><option value="position" selected>Position</option></select></label>
+          <label>Film winder: pull with 0.030 N·m, within 10 %, while the film machine sets the speed
+            <select data-job="winder"><option value="torque">Torque</option><option value="speed">Speed</option><option value="position" selected>Position</option></select></label>
+        </div>
+        <div>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px">Every job has one mode that fits. Ask what must stay right when something else changes: the force, the speed or the place. The strongest mode is the wrong one for the winder. When the film machine runs faster than the request, the motor fights it with everything it has.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>Speed mode with the request 0 also resists your push. Why is it not good enough for the robot joint?</p><details><summary>Answer</summary><p>It stops the arm, but not where it was. The arm hangs 7.6° lower for as long as the weight is there. If the weight is too much for a moment, the arm stays where it ended.</p></details></div>
+        <div><p>In speed and position mode the motor draws the same current while you push. Could you tell the modes apart from a current log?</p><details><summary>Answer</summary><p>Not from the steady value. It only says how hard you push. Look at the angle: it stays shifted in speed mode and returns in position mode.</p></details></div>
+        <div><p>Position mode still contains a speed loop and a current loop. What does each of them do?</p><details><summary>Answer</summary><p>Each loop gives the next one its request. The angle error becomes a speed, the speed error becomes a current, and the current makes the torque. An inner loop must be faster than the one that gives it orders. Here the speed loop is 5 times faster than the position loop.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The motor is the same simulated Teknic M-2310P as in the other labs, with a steel wheel of about 160 g and a current limit of 3 A. The speed loop has 40 rad/s and the position loop 8 rad/s, slow enough to see. The loops are built as in e-foc.</p>
+      <p>Left out: dry friction and cogging, which hold a real wheel a little even in torque mode. The push is a fixed torque, while a real hand gives way. The conveyor load can stop the belt but cannot drive it backwards.</p>
+      <p>Theory: e-foc, <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/closed-loop-control.md">closed-loop control</a> and <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/position-loop-cascade-p.md">position loop</a>.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the slot count and the winding are typical, not the real motor's.</footer>
+  <script type="module" src="../../src/labs/modes/main.ts"></script>
+</body>
+</html>

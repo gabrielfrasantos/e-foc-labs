@@ -30,6 +30,7 @@ export interface ChartModel {
   readonly theory?: readonly Point[];
   readonly marks?: readonly { readonly x: number; readonly label: string; readonly row: number }[];
   readonly showAxis: boolean;
+  readonly keyWidth?: number; // px for one trace name
 }
 
 const margin = { left: 52, right: 14, top: 30, bottom: 8 };
@@ -67,7 +68,7 @@ export function drawChart(svg: SVGSVGElement, model: ChartModel): void {
   svg.setAttribute('height', String(height));
   svg.innerHTML = [
     `<text class="title" x="0" y="16">${model.title} <tspan class="unit">${model.unit}</tspan></text>`,
-    key(model.traces, width),
+    key(model.traces, width, model.keyWidth ?? 52),
     ...levels, ...columns, band(),
     model.theory ? `<path class="theory" d="${path(model.theory)}"/>` : '',
     ...marks(), ...model.traces.map(trace),
@@ -95,10 +96,10 @@ export function drawChart(svg: SVGSVGElement, model: ChartModel): void {
 }
 
 // Names the traces at the right of the title, in the order they are drawn
-function key(traces: readonly Trace[], width: number): string {
+function key(traces: readonly Trace[], width: number, itemWidth: number): string {
   const named = traces.filter(({ label }) => label);
   return named.map(({ colour, label }, i) => {
-    const left = width - margin.right - (named.length - i) * 52;
+    const left = width - margin.right - (named.length - i) * itemWidth;
     return `<path class="trace" stroke="var(${colour})" d="M${left} 11h16"/><text class="note" x="${left + 22}" y="16">${label}</text>`;
   }).join('');
 }

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saturation lab</title>
+  <meta name="description" content="An interactive motor-control lab. A brake holds a wheel while the speed controller keeps asking for more current than the drive can give. The reader predicts the asked current and the lost turns, watches the wheel race after the release in 3D, then designs a test that finds two controllers without protection.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 8: saturation</span></nav>
+  <main>
+    <section class="first">
+      <h1>Hold the wheel, then let go</h1>
+      <p class="lead">Every drive has a current limit. When the speed controller reaches it, asking for more changes nothing. But its integral does not know that. It keeps adding, and when the wheel comes free it still wants to spend all it has saved.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="A motor with a steel wheel on its shaft. A brake block holds the wheel and moves away. A white needle turns at the requested speed. A glass tube shows the current that the controller asks for: the red part is delivered, the orange part above the green ring is not."></canvas>
+            <span class="tag part" data-anchor="wheel" id="wheel-tag"></span>
+            <span class="tag part" data-anchor="asked" id="asked-tag"></span>
+            <span class="tag part" data-anchor="limit" id="limit-tag"></span>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="0" max="2000" step="10" value="0" aria-label="Time after the start, in milliseconds">
+            <output id="clock" for="time"></output>
+          </div>
+          <p class="small soft" style="margin-top:8px">The orange spoke is the wheel. The white needle is where the wheel would be at the requested speed. In the tube, red is the current the motor gets and orange is what the controller asks for in vain. Played 5 times slower than real.</p>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <p>The request is 5 turns per second, and a brake holds the wheel. The controller asks for <span id="at-once"></span> A at once, and its integral adds <span id="per-second"></span> A every second while the wheel stands still. The drive gives at most 3 A.</p>
+          <fieldset class="loops">
+            <legend>At the limit, the integral</legend>
+            <label class="check"><input type="radio" name="integral" value="never" checked> keeps adding</label>
+            <label class="check"><input type="radio" name="integral" value="stops"> stops</label>
+          </fieldset>
+          <label class="slider" for="held" style="margin-top:12px"><span>Wheel held for <output id="held-out"></output></span><input type="range" id="held" min="0" max="1000" step="100" value="500"></label>
+          <div class="guess">
+            <label for="guess-asked">Highest current asked for, A<small id="asked-check"></small></label><input type="number" id="guess-asked" min="0" step="0.1" inputmode="decimal">
+            <label for="guess-behind">Turns behind the needle after 2 s<small id="behind-check"></small></label><input type="number" id="guess-behind" step="0.1" inputmode="decimal">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p>While the wheel stands still, the speed error is constant, so the integral grows in a straight line. Add it to the first value.</p>
+            <p>For the turns, think of the integral as an account. Every turn that is missing goes in. A free wheel needs almost no current, so in the end the account must be empty again. Only turns above the request take something out.</p>
+            <p>If the integral stops at the limit, the account does not record most of the missing turns, and they stay lost.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="asked"></b><span>highest current asked for, A</span></div>
+        <div><b id="top"></b><span>top speed, turns per second</span></div>
+        <div><b id="behind"></b><span>turns behind after 2 s</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="speed-chart" role="img" aria-label="Speed of the wheel against time, with the requested speed"></svg>
+        <svg id="current-chart" role="img" aria-label="Asked and delivered current against time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p style="margin-top:14px"><b>The wheel makes up every turn it lost.</b> The gap below the green line and the hill above it have the same area. The longer you hold the wheel, the higher the hill. This is called windup.</p>
+      <p><b>Let the integral stop at the limit.</b> Now the time in the brake no longer matters, once the limit is reached: the wheel starts, goes about a quarter too fast and settles. It stays behind the needle, and that is correct. You asked for a speed, not for a number of turns.</p>
+      <p><b>Look at the red line in both cases.</b> While the brake holds the wheel, the motor gets the same 3 A. A log of the motor current does not show what is building up. Log the current before the limit too.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Time, ms</th><th>Speed, turns/s</th><th>Asked, A</th><th>Delivered, A</th><th>Turns behind</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the test</h2>
+      <p>Three controllers wait for approval. One stops its integral at the 3 A limit. One never stops it. One stops it at 9 A, because somebody typed the wrong limit. Design a test that passes only the first.</p>
+      <div class="trial">
+        <div>
+          <label class="slider" for="turns"><span>Requested speed <output id="turns-out"></output></span><input type="range" id="turns" min="1" max="8" step="1" value="5"></label>
+          <label class="slider" for="hold"><span>Wheel held for <output id="hold-out"></output></span><input type="range" id="hold" min="0" max="1000" step="100" value="0"></label>
+          <label class="slider" for="excess"><span>Top speed at most <output id="excess-out"></output></span><input type="range" id="excess" min="10" max="400" step="10" value="50"></label>
+        </div>
+        <div>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px">Without the brake, all three look equally good, even at the highest speed. The limit is hardly reached, so its protection is never used. To find windup, a test must push the drive against its limit and keep it there. Then try a request of 1 turn per second with a long hold: now even the good controller fails.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>The good controller gets a request of 1 turn per second. The wheel is held for a second and then races to more than 5. Why?</p><details><summary>Answer</summary><p>Its integral stops at 3 A, but this small request needs far less. After a long hold, 3 A is a lot to spend. The protection keeps the hill below about 6 turns per second here, however long the hold. It does not remove it. A drive that can be blocked should notice that and reset.</p></details></div>
+        <div><p>Without protection, the wheel ends exactly at the needle. Is that not better?</p><details><summary>Answer</summary><p>Not for a speed controller. It ran at 3.5 times the requested speed to get there, right after somebody freed the wheel. If you want every turn, use a position controller with a speed limit.</p></details></div>
+        <div><p>The current controller has a limit too. Which one, and when does it reach it?</p><details><summary>Answer</summary><p>The voltage of the supply. At high speed the turning magnets use up most of it, and a current step asks for the rest. The same windup follows, so that integral needs the same protection.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The motor is the same simulated Teknic M-2310P as in the other labs, with a steel wheel of about 70 g. The current limit is set to 3 A, far below the motor's own, and the speed loop is slow at 25 rad/s, so that you can follow it by eye.</p>
+      <p>Left out: the brake lets go in an instant, the wheel has no dry friction, and nothing gets warm. A real motor that is held at its limit does get warm.</p>
+      <p>Theory: <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/closed-loop-control.md">e-foc, closed-loop control</a>, section 6. The integral that stops works as in e-foc: the controller stores its limited output, so its integral never goes past the limit.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the slot count and the winding are typical, not the real motor's.</footer>
+  <script type="module" src="../../src/labs/saturation/main.ts"></script>
+</body>
+</html>

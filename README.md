@@ -6,8 +6,15 @@ simulated motor in 3D, then break something on purpose.
 | Lab | Status |
 |---|---|
 | 1. Transforms: three currents, two steady numbers | Ready |
+| 2. Alignment: standing still is not the same as settled | Ready |
+| 3. Current step: the good controller fails, the bad one passes | Ready |
+| 4. Delay and margin: every correction arrives late | Ready |
+| 5. True against measured: the log is perfect and the torque is wrong | Ready |
+| 6. Offset, gain and dead time: count the bumps to find the fault | Ready |
 | 7. Load step: a recovery test that cannot fail | Ready |
-| 2–6, 8, 9 | Planned, listed on the home page |
+| 8. Saturation: hold the wheel, let go, and watch the integral pay back | Ready |
+| 9. Identification: one winding, three meters, and the factors 2 and √3 | Ready |
+| 10. Torque, speed or position: push the wheel and feel the mode | Ready |
 
 ## Run
 
