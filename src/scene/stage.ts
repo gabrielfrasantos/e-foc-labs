@@ -13,6 +13,9 @@ export interface View extends Size {
   readonly from: THREE.Vector3; // direction only: the distance follows from the size to fit
 }
 
+const clickSlack = 5; // px
+const clickReach = 28; // px
+
 // The renderer, camera and light that every bench shares. It renders on demand.
 export class Stage {
   readonly scene = new THREE.Scene();
@@ -73,6 +76,21 @@ export class Stage {
   locate(point: THREE.Vector3): { x: number; y: number } {
     const { x, y } = point.clone().project(this.camera);
     return { x: ((x + 1) / 2) * this.canvas.clientWidth, y: ((1 - y) / 2) * this.canvas.clientHeight };
+  }
+
+  // Calls back with the target nearest to a click. A drag turns the view instead.
+  onClick(targets: readonly THREE.Object3D[], picked: (target: THREE.Object3D) => void): void {
+    let pressed = { x: 0, y: 0 };
+    this.canvas.addEventListener('pointerdown', ({ offsetX, offsetY }) => { pressed = { x: offsetX, y: offsetY }; });
+    this.canvas.addEventListener('click', ({ offsetX, offsetY }) => {
+      if (Math.hypot(offsetX - pressed.x, offsetY - pressed.y) > clickSlack) return;
+      const away = (target: THREE.Object3D) => {
+        const { x, y } = this.locate(target.position);
+        return Math.hypot(x - offsetX, y - offsetY);
+      };
+      const nearest = targets.reduce((best, target) => (away(target) < away(best) ? target : best));
+      if (away(nearest) < clickReach) picked(nearest);
+    });
   }
 
   private light(): void {

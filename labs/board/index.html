@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Probe the board lab</title>
+  <meta name="description" content="An interactive motor-control lab. The reader puts two scope probes on a 3D power board, sees the gates, the phase voltage, the shunt and the amplifier in slow motion, predicts two readings, and then finds the moment at which the controller must sample the current.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+  <link rel="stylesheet" href="../../src/labs/board/board.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 11: probe the board</span></nav>
+  <main>
+    <section class="first">
+      <h1>Put the probes on the board</h1>
+      <p class="lead">The other labs show smooth voltages and currents. On a real board nothing is smooth: every switch is either on or off, 20 000 times per second. Put two probes on the board, watch them microsecond by microsecond, and find where the smooth current hides.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="The power board of a motor drive with six switches, three shunts, a gate driver and a small motor. Two scope probes stand on gold test points of phase a. Yellow dots are the current: it comes from the supply while the upper switch is on, else up from ground through the shunt."></canvas>
+            <span class="tag part" data-anchor="gateHigh">upper gate</span>
+            <span class="tag part" data-anchor="phase">phase</span>
+            <span class="tag part" data-anchor="gateLow">lower gate</span>
+            <span class="tag part" data-anchor="shunt">shunt</span>
+            <span class="tag part" data-anchor="amplifier">amplifier</span>
+            <span class="tag part" data-anchor="wire">motor wire</span>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="0" max="100" step="0.5" value="0" aria-label="Time, in microseconds">
+            <output id="clock" for="time"></output>
+          </div>
+          <p class="small" id="path" style="margin-top:8px"></p>
+          <p class="small soft">Two periods of 50 µs, played 20 000 times slower than real. Click a gold point to move the chosen probe there.</p>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <fieldset class="loops channels">
+            <legend>The probes are on</legend>
+            <label class="check"><input type="radio" name="channel" value="0" checked> Probe 1</label>
+            <select data-channel="0" aria-label="Point of probe 1"></select>
+            <label class="check second"><input type="radio" name="channel" value="1"> Probe 2</label>
+            <select data-channel="1" aria-label="Point of probe 2"></select>
+          </fieldset>
+          <label class="slider" for="rpm" style="margin-top:14px"><span>Motor speed <output id="rpm-out"></output></span><input type="range" id="rpm" min="0" max="7000" step="500" value="3000"></label>
+          <label class="slider" for="amperes"><span>Current in phase a <output id="amperes-out"></output></span><input type="range" id="amperes" min="1" max="3" step="0.5" value="2"></label>
+          <p>The supply has 40 V. At this speed the upper switch connects phase a to it for <b id="duty"></b> of the time. The amplifier gives 1.65 V without current, and 0.2 V more per ampere.</p>
+          <div class="guess">
+            <label for="guess-average">Average voltage of the phase, V<small id="average-check"></small></label><input type="number" id="guess-average" step="0.1" inputmode="decimal">
+            <label for="guess-amplifier">Amplifier in the middle of the low time, V<small id="amplifier-check"></small></label><input type="number" id="guess-amplifier" step="0.01" inputmode="decimal">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p><b>Phase:</b> it is at 40 V for a part of the time, and at 0 V for the rest. Multiply 40 V by that part.</p>
+            <p><b>Amplifier:</b> the low time is when the lower switch is on. The current then flows through the shunt. Multiply it by 0.2 V and add 1.65 V.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="average"></b><span>average voltage of the phase, V</span></div>
+        <div><b id="amplifier"></b><span>amplifier in the middle of the low time, V</span></div>
+        <div><b id="ripple"></b><span>current goes up and down by, A</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="first-chart" role="img" aria-label="Signal of probe 1 against time"></svg>
+        <svg id="second-chart" role="img" aria-label="Signal of probe 2 against time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p class="small soft">Dashed line: the middle of the low time.</p>
+      <p><b>The phase is never at its average.</b> It is at 40 V or at 0 V. The motor feels the average, because its winding is too slow for the edges. You see that on the motor wire: the current only makes small triangles.</p>
+      <p><b>The shunt loses the current.</b> It sits under the lower switch. While the upper switch is on, it shows 0, although the motor wire shows that the current still flows. The amplifier then says 1.65 V, and that looks exactly like “no current”.</p>
+      <p><b>The upper gate goes to 55 V.</b> A switch turns on when its gate is about 15 V above its own source. The source of the upper switch is the phase, and that is at 40 V.</p>
+      <p><b>Look at the edges.</b> For half a microsecond both gates are off. The current cannot stop, so it takes the diode of the lower switch, and the phase drops to −0.8 V.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Time, µs</th><th>Upper gate, V</th><th>Phase, V</th><th>Lower gate, V</th><th>Shunt, mV</th><th>Amplifier, V</th><th>Motor wire, A</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the measurement</h2>
+      <p>The controller reads the amplifier once per period. Somebody started that reading with a line of software, and it comes 5 µs late. The test on the bench, with the motor standing still, was fine. The motor carries 2 A in each test, and the reading may be 5 % off.</p>
+      <div class="trial">
+        <div>
+          <label class="slider" for="moment"><span>The controller reads <output id="moment-out"></output></span><input type="range" id="moment" min="-25" max="25" step="0.5" value="5"></label>
+          <p class="small soft">0 is the middle of the low time. The timer of the PWM can start the reading exactly there.</p>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+        <div class="plots charts" id="trial-plots">
+          <svg id="trial-chart" role="img" aria-label="Current that the amplifier shows and current in the motor wire at 3000 rpm, over one period"></svg>
+          <p class="small soft">At 3000 rpm. The dashed line is the moment of the reading.</p>
+        </div>
+      </div>
+      <p style="margin-top:22px"><b>Two things go wrong away from the middle.</b> The current is a triangle, and only its middle is the average. And the faster the motor turns, the shorter the low time gets, until the reading falls outside it and says 0 A. Neither shows at standstill, so test the current reading at speed.</p>
+
+      <div class="ways">
+        <h3>And where does the ground clip go?</h3>
+        <p>You want to know if the upper gate gets its 15 V. A normal probe has a tip and a ground clip, and the clip is connected to the earth of the scope. The supply of the board is earthed too.</p>
+        <fieldset class="loops">
+          <legend>You connect</legend>
+          <label class="check"><input type="radio" name="clip" value="phase" checked> the tip to the gate and the clip to the phase</label>
+          <label class="check"><input type="radio" name="clip" value="ground"> the tip to the gate and the clip to the ground of the board</label>
+          <label class="check"><input type="radio" name="clip" value="two"> one probe on the gate, one on the phase, both clips on ground, and subtract</label>
+        </fieldset>
+        <p class="conclusion" id="clip-verdict" aria-live="polite"></p>
+        <p id="clip-why"></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>You measure the phase with a multimeter and read 27 V. Is that the voltage of the winding?</p><details><summary>Answer</summary><p>No. It is the average against ground. All three phases are lifted by about half the supply, and the winding only feels the differences between them. Measure between two phases.</p></details></div>
+        <div><p>The amplifier shows 1.65 V. Is the current zero?</p><details><summary>Answer</summary><p>Only if the lower switch is on at that moment. Put the second probe on the lower gate, and trust the amplifier only while that gate is high.</p></details></div>
+        <div><p>A drive runs well up to 5000 rpm, then the current of one phase reads much too low. Where do you put the probes?</p><details><summary>Answer</summary><p>On the amplifier and on the lower gate of that phase. The low time is probably too short for the reading. Drives then ignore this phase and compute it from the other two, because the three currents add up to zero.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The board uses the numbers of e-foc's own hardware: 20 kHz, 0.5 µs with both gates off, and 5 A per volt at the amplifier. The motor is the simulated Teknic M-2310P of the other labs. The rotor is frozen at the angle where phase a carries the most current.</p>
+      <p>Left out: ringing at the edges and noise, which make a real trace much uglier and the usable time shorter. The upper gate gets a little less than 15 V on a real board. The lab reads one phase at one moment. A real converter often reads the phases one after the other, and e-foc corrects for that delay.</p>
+      <p>Theory: e-foc, <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/low-side-current-sensing.md">low-side current sensing</a> and <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/power-stage.md">power stage</a>.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the parts are typical and not placed as on the real board.</footer>
+  <script type="module" src="../../src/labs/board/main.ts"></script>
+</body>
+</html>

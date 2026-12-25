@@ -15,6 +15,7 @@ simulated motor in 3D, then break something on purpose.
 | 8. Saturation: hold the wheel, let go, and watch the integral pay back | Ready |
 | 9. Identification: one winding, three meters, and the factors 2 and √3 | Ready |
 | 10. Torque, speed or position: push the wheel and feel the mode | Ready |
+| 11. Probe the board: gates, phase, shunt and the moment to sample | Ready |
 
 ## Run
 
