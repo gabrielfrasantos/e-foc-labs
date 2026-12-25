@@ -11,7 +11,7 @@ const labs: readonly Lab[] = [
   { name: 'Alignment', teaches: 'A swinging rotor stands still twice per swing, exactly where it is most wrong.', path: 'labs/alignment/index.html' },
   { name: 'Current step', teaches: 'With a free rotor, the good controller fails its test and a bad one passes.', path: 'labs/current-step/index.html' },
   { name: 'Delay and margin', teaches: 'A simulation without the delay approves a loop that oscillates on the real drive.', path: 'labs/delay/index.html' },
-  { name: 'True against measured', teaches: 'The controller can see a perfect current while the torque is wrong.' },
+  { name: 'True against measured', teaches: 'The controller can see a perfect current while the torque is wrong.', path: 'labs/true-torque/index.html' },
   { name: 'Offset, gain and dead time', teaches: 'Each hardware error leaves ripple at its own frequency.' },
   { name: 'Load step', teaches: 'A recovery test that never leaves its band has measured nothing.', path: 'labs/load-step/index.html' },
   { name: 'Saturation', teaches: 'What the integral does while the drive is at its limit.' },

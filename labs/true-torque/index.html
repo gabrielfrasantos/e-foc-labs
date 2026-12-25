@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>True against measured lab</title>
+  <meta name="description" content="An interactive motor-control lab. A held motor presses an arm on a scale while its controller reports a perfect current. The reader predicts the log and the torque on the shaft, sees them disagree in 3D, then chooses the instrument that finds three faulty drives.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 5: true against measured</span></nav>
+  <main>
+    <section class="first">
+      <h1>The log is perfect and the torque is wrong</h1>
+      <p class="lead">A drive logs the current it calculates from its own sensors and its own angle. If one of them is wrong, the log does not show it. The controller corrects until the number it sees is right, and the shaft gets something else.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="A motor with an arm on its shaft. The arm presses on a scale with a round gauge. A controller on the other side has an equal gauge. An orange needle shows the north pole of the rotor, a white needle where the controller believes it is."></canvas>
+            <span class="tag part" data-anchor="scale" id="scale-tag"></span>
+            <span class="tag part" data-anchor="controller" id="controller-tag"></span>
+            <span class="tag part" data-anchor="believed" id="believed-tag">believed</span>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="0" max="100" step="0.5" value="0" aria-label="Time after the current starts to rise, in milliseconds">
+            <output id="clock" for="time"></output>
+          </div>
+          <p class="small soft" style="margin-top:8px">The left gauge is a scale under the arm. The right gauge is the controller's own opinion. The orange needle is the real north pole. With four pole pairs, the needles are a quarter of the electrical error apart. Played 20 times slower than real.</p>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <p>The controller asks for 5 A of torque-making current. With 0.0384 N·m per ampere, that should be 0.192 N·m.</p>
+          <label class="slider" for="error"><span>Angle error, electrical <output id="error-out"></output></span><input type="range" id="error" min="0" max="180" step="5" value="40"></label>
+          <label class="slider" for="gain"><span>Current sensors read <output id="gain-out"></output></span><input type="range" id="gain" min="80" max="120" step="5" value="100"></label>
+          <div class="guess" style="margin-top:12px">
+            <label for="guess-log">Current in the controller's log, A<small id="log-check"></small></label><input type="number" id="guess-log" step="0.1" inputmode="decimal">
+            <label for="guess-torque">Torque on the shaft, N·m<small id="torque-check"></small></label><input type="number" id="guess-torque" step="0.001" inputmode="decimal">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p>The controller's integral works until the current it <em>sees</em> equals the request. That gives you the log.</p>
+            <p>The real current is the request divided by the sensor gain <i>g</i>. Only the part across the real magnet makes torque, and an angle error <i>Δθ</i> turns the current away from there:</p>
+            <div class="formula"><math display="block"><mi>T</mi><mo>=</mo><mi>K</mi><mo>·</mo><mfrac><mi>I</mi><mi>g</mi></mfrac><mo>·</mo><mi>cos</mi><mo>⁡</mo><mi>Δ</mi><mi>θ</mi></math></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="logged"></b><span>current in the log, A</span></div>
+        <div><b id="real"></b><span>current that really makes torque, A</span></div>
+        <div><b id="torque"></b><span>torque on the shaft, N·m</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="current-chart" role="img" aria-label="Logged and real torque-making current against time"></svg>
+        <svg id="torque-chart" role="img" aria-label="Calculated and real torque against time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p style="margin-top:14px"><b>Move the angle error and watch the log.</b> It does not change at all. The log comes from inside the loop, and the loop exists to make that number equal to the request. It does so just as well with a wrong angle or a wrong sensor.</p>
+      <p><b>Small angle errors hide well.</b> An error of 10° costs only 1.5 % of the torque. At 40° it is 23 %, at 90° there is no torque left, and beyond that the motor pushes the wrong way. The log still says 5 A.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Time, ms</th><th>Log, A</th><th>Real, A</th><th>Calculated, N·m</th><th>On the shaft, N·m</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the inspection</h2>
+      <p>Four drives leave the production line and three have a fault. Each is asked for 5 A with the rotor held. Choose an instrument and a limit that pass only the healthy one.</p>
+      <div class="trial">
+        <div>
+          <label for="instrument">What you read</label>
+          <select id="instrument"><option value="log">The current in the drive's own log</option><option value="clamp">A clamp meter on the motor wires</option><option value="scale">An arm on a scale</option></select>
+          <label class="slider" for="limit" style="margin-top:12px"><span>Deviation at most <output id="limit-out"></output></span><input type="range" id="limit" min="1" max="20" step="1" value="15"></label>
+        </div>
+        <div>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px">The log passes all four, however strict you are, because the loop holds that number at 5 A whatever is wrong around it. The clamp meter is a second opinion on the current, so it finds the wrong sensors and nothing else. Only the scale measures what you want to know. It is not perfect: this one reads 1.5 % low, so a limit of 1 % rejects even the healthy drive.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>A motor with a 40° angle error runs in speed control and holds its speed. What gives the error away?</p><details><summary>Answer</summary><p>The current. The load still needs the same torque, so the speed loop asks for 1 / cos 40° = 1.3 times the current. In the log this looks like more load or more friction, and the windings make 70 % more heat.</p></details></div>
+        <div><p>The angle error is 120°, and you switch on speed control. What happens?</p><details><summary>Answer</summary><p>The torque has the wrong sign. The motor turns the wrong way, the speed loop asks for more current, and that makes it worse. The drive runs away until a limit stops it.</p></details></div>
+        <div><p>Your colleague shows a log where the current follows the request within 1 %. What does it prove?</p><details><summary>Answer</summary><p>That the loop works on the numbers it gets. It says nothing about the sensors, the angle or the torque. For those you need an instrument outside the loop.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The motor is the same simulated Teknic M-2310P as in the other labs. The arm holds the rotor perfectly still at one angle. "Magnets lost 15 %" is a chosen fault, for example a motor that was once too hot.</p>
+      <p>Left out: cogging and dry friction, which also press on a real arm, sensor noise, and sensors that differ from each other. One bad sensor of three makes a ripple instead of a steady error, and gets a lab of its own.</p>
+      <p>Theory: <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/disturbances-and-noise.md">e-foc, disturbances and noise</a>, section 4.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the slot count and the winding are typical, not the real motor's.</footer>
+  <script type="module" src="../../src/labs/true-torque/main.ts"></script>
+</body>
+</html>

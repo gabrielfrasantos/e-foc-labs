@@ -12,6 +12,7 @@ export default defineConfig({
         alignment: resolve(import.meta.dirname, 'labs/alignment/index.html'),
         currentStep: resolve(import.meta.dirname, 'labs/current-step/index.html'),
         delay: resolve(import.meta.dirname, 'labs/delay/index.html'),
+        trueTorque: resolve(import.meta.dirname, 'labs/true-torque/index.html'),
         loadStep: resolve(import.meta.dirname, 'labs/load-step/index.html'),
       },
     },
