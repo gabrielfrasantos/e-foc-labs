@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Identification lab</title>
+  <meta name="description" content="An interactive motor-control lab. The three windings of a motor are pulled out into a 3D star and wired to a meter. The reader predicts the resistance between two wires and the voltage of a turned shaft, finds the factors 2 and √3 of a datasheet, then chooses the checks that catch three wrong entries.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 9: identification</span></nav>
+  <main>
+    <section class="first">
+      <h1>One winding, three answers</h1>
+      <p class="lead">A controller needs the resistance, inductance and magnet strength of one winding. But a motor has three wires and hides the point where the windings meet. You can only measure between wires, and so could the people who wrote the datasheet.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="A motor, and beside it its three windings drawn as coils that meet in a star. Two leads connect the star to a round meter. Bright dots show the current that flows through the coils."></canvas>
+            <span class="tag" data-anchor="a">a</span>
+            <span class="tag" data-anchor="b">b</span>
+            <span class="tag" data-anchor="c">c</span>
+            <span class="tag part" data-anchor="meter" id="meter-tag"></span>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="0" max="100" step="0.5" value="0" aria-label="Progress of the measurement, in percent">
+            <output id="clock" for="time"></output>
+          </div>
+          <p class="small soft" style="margin-top:8px">The star shows the windings of the motor on the left. The bright dots are the current.</p>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <p>One winding of this motor has 0.36 Ω and 0.2 mH. Its magnets give 6.4 mWb, and it has 4 pole pairs.</p>
+          <fieldset class="loops">
+            <legend>Measurement</legend>
+            <label class="check"><input type="radio" name="measurement" value="pair" checked> 1 V between wires a and b</label>
+            <label class="check"><input type="radio" name="measurement" value="joined"> 1 V between a and the joined wires b and c</label>
+            <label class="check"><input type="radio" name="measurement" value="turned"> No supply, shaft turned at 1000 rpm</label>
+          </fieldset>
+          <div class="guess" style="margin-top:12px">
+            <label for="guess-reading"><span id="reading-label"></span><small id="reading-check"></small></label><input type="number" id="guess-reading" min="0" step="0.01" inputmode="decimal">
+            <label for="guess-timing"><span id="timing-label"></span><small id="timing-check"></small></label><input type="number" id="guess-timing" min="0" step="0.01" inputmode="decimal">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p><b>Two wires:</b> the current goes through one winding and comes back through another, so you measure two in series. With b and c joined, the way back is two windings side by side. They count as half of one.</p>
+            <p><b>Time:</b> the current reaches 63 % of its final value after inductance divided by resistance. Both grow by the same factor.</p>
+            <p><b>Turned shaft:</b> one winding gives <i>ω</i> · <i>ψ</i>, with <i>ω</i> = 4 · 104.7 rad/s. The highest voltages of a and b do not come at the same moment. They are a third of a turn apart, so the difference is √3 times one winding, not twice. Look at the star: the distance between two tips is √3 times one arm.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="reading"></b><span id="reading-name"></span></div>
+        <div><b id="timing"></b><span id="timing-name"></span></div>
+        <div><b id="phase"></b><span id="phase-name"></span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="chart" role="img" aria-label="Current or voltage of the measurement against time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p style="margin-top:14px"><b>The same winding reads 0.72 Ω or 0.54 Ω.</b> Neither is the 0.36 Ω that the controller needs. A resistance without its wiring is only half an answer. Divide by 2 for two wires, or by 1.5 with b and c joined.</p>
+      <p><b>The time does not care.</b> Both wirings take 0.56 ms, because the factor is in the resistance and in the inductance. That is handy for a quick check, and it also hides mistakes, as you will see below.</p>
+      <p><b>The datasheet of this motor</b> says 0.72 Ω, 0.40 mH and 4.64 V per 1000 rpm, all between two wires. You have just measured the same resistance and the same voltage.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr id="columns"></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the check</h2>
+      <p>Four people typed the numbers from this datasheet into a drive. Three made a mistake. Choose the checks that reject the three wrong entries. Use as few as you can. A check rejects an entry if the motor is more than 20 % away from what the typed numbers promise.</p>
+      <div class="trial">
+        <div>
+          <fieldset class="loops">
+            <legend>Checks on the real motor</legend>
+            <label class="check"><input type="checkbox" name="check" value="settled" checked> The current reaches the request</label>
+            <label class="check"><input type="checkbox" name="check" value="timeConstant"> The time constant fits</label>
+            <label class="check"><input type="checkbox" name="check" value="rise"> The current rises as fast as designed</label>
+            <label class="check"><input type="checkbox" name="check" value="voltage"> The voltage at 1000 rpm fits</label>
+          </fieldset>
+        </div>
+        <div>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px">With every entry the current reaches 5 A, so the drive seems to work. The integral covers the mistake. At this limit, only one of the other checks finds each wrong entry. Two factors of 2 cancel in the time constant, so only the speed of the loop shows them. The magnets do not matter while the shaft stands still.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>The entry with both values doubled passes at 2000 rad/s, apart from its rise. When does it become a real problem?</p><details><summary>Answer</summary><p>When you want a fast loop. The gains are twice too high, so a loop designed for 10 000 rad/s behaves like one for 20 000. In lab 4 the limit was near 18 000. It oscillates, although the design looks safe on paper.</p></details></div>
+        <div><p>Somebody forgot the √3. The drive reports its torque from the current. How wrong is it?</p><details><summary>Answer</summary><p>It reports 73 % more torque than there is, because torque is current times magnet strength times a constant. This is lab 5 again: the log is perfect and the shaft disagrees.</p></details></div>
+        <div><p>Your inverter loses 0.1 V on the way to the motor. What does that do to the first measurement, and how do you get rid of it?</p><details><summary>Answer</summary><p>Only 0.9 V arrives, but you still divide 1 V by the current. The resistance reads 0.80 Ω, 11 % too high. Measure at two voltages and divide the difference in voltage by the difference in current. A constant loss drops out.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The motor is the same simulated Teknic M-2310P as in the other labs. Its windings form a star. Some motors use a triangle instead, and then other factors apply: 2/3 between two wires, and 1/2 with b and c joined.</p>
+      <p>Left out: copper gets about 4 % more resistance for every 10 °C, the inductance falls at high current when the iron saturates, and real leads and clips add a few milliohms. A clamp holds the shaft while the supply is on.</p>
+      <p>Theory: e-foc, <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/resistance-inductance-estimation.md">resistance and inductance</a> and <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/foc-plant-models.md">reference motors</a>.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the slot count and the winding are typical, not the real motor's.</footer>
+  <script type="module" src="../../src/labs/identification/main.ts"></script>
+</body>
+</html>
