@@ -43,3 +43,11 @@ export class GlassTube {
     return this.middles[index]!.clone();
   }
 }
+
+// A green ring around the tube at one level
+export function buildLevelRing(level: number): THREE.Mesh {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius + 0.24, 0.05, 12, 64), new THREE.MeshBasicMaterial({ color: '#2f9a55' }));
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = bottom + level;
+  return ring;
+}

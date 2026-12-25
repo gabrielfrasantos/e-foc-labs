@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bottom, GlassTube, radius } from './glassTube';
+import { bottom, buildLevelRing, GlassTube, radius } from './glassTube';
 import { Stage } from './stage';
 
 export interface DelayPose {
@@ -41,7 +41,7 @@ export class DelayBench {
     for (const mesh of [...this.bars, this.belt, this.wire]) mesh.castShadow = mesh.receiveShadow = true;
     this.belt.position.y = beltY;
     this.controller.add(...buildController());
-    this.tube.group.add(buildWinding(), buildRequestRing(request), buildTerminal());
+    this.tube.group.add(buildWinding(), buildLevelRing(request), buildTerminal());
     this.stage.scene.add(this.controller, this.belt, ...this.bars, this.wire, this.tube.group, buildTable());
   }
 
@@ -130,13 +130,6 @@ function buildTerminal(): THREE.Mesh {
   terminal.position.set(-radius - length / 2, beltY, 0);
   terminal.castShadow = true;
   return terminal;
-}
-
-function buildRequestRing(request: number): THREE.Mesh {
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius + 0.24, 0.05, 12, 64), new THREE.MeshBasicMaterial({ color: '#2f9a55' }));
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = bottom + request;
-  return ring;
 }
 
 // Carries the measurement from the top of the tube back to the controller
