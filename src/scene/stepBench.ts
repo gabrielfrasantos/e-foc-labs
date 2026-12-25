@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { ThreePhase } from '../sim/transforms';
 import { buildClamp } from './clamp';
+import { GlassTube } from './glassTube';
 import { buildCoils, buildFrame, buildNeedle, buildRotor, buildStatorCore, front } from './motorParts';
 import { Stage } from './stage';
-import { VoltageTube } from './voltageTube';
 
 export interface StepPose {
   readonly angle: number; // rad, mechanical
@@ -21,7 +21,7 @@ export class StepBench {
   private readonly rotor = new THREE.Group();
   private readonly coils = buildCoils();
   private readonly clamp = buildClamp(front + 1.9, floor);
-  private readonly tube = new VoltageTube(tubeX);
+  private readonly tube = new GlassTube(tubeX, ['#d07f1e', '#1d9a72', '#2f7fd6']);
 
   constructor(canvas: HTMLCanvasElement, onRender: () => void, private readonly fullCurrent: number) {
     this.stage = new Stage(canvas, view, onRender);
