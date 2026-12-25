@@ -62,7 +62,7 @@ export function drawChart(svg: SVGSVGElement, model: ChartModel): void {
 
   const levels = tickValues(model.range, model.height > 180 ? 5 : 3).map((value) => `<path class="grid" d="M${margin.left} ${y(value)}H${right}"/><text class="tick" x="${margin.left - 8}" y="${y(value) + 4}" text-anchor="end">${value.toFixed(model.digits).replace('-', '−')}</text>`);
   const ticks = axis.ticks.filter((_, i) => width >= 480 || i % 2 === 0);
-  const columns = ticks.map((tick) => `<path class="grid" d="M${x(tick)} ${margin.top}V${bottom}"/>${model.showAxis ? `<text class="tick" x="${x(tick)}" y="${height - 6}" text-anchor="${tick === axis.end ? 'end' : 'middle'}">${tick}${axis.unit}</text>` : ''}`);
+  const columns = ticks.map((tick) => `<path class="grid" d="M${x(tick)} ${margin.top}V${bottom}"/>${model.showAxis ? `<text class="tick" x="${x(tick)}" y="${height - 6}" text-anchor="${tick === axis.end ? 'end' : 'middle'}">${String(tick).replace('-', '−')}${axis.unit}</text>` : ''}`);
 
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('height', String(height));

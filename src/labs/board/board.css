@@ -1,0 +1,5 @@
+.channels { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.channels .check { border-left: 5px solid var(--phase-a); padding-left: 9px; }
+.channels .check.second { border-left-color: var(--speed); }
+.trial .plots { margin-top: 0; }
+.ways { margin-top: 34px; }
