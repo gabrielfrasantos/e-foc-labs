@@ -9,8 +9,9 @@ simulated motor in 3D, then break something on purpose.
 | 2. Alignment: standing still is not the same as settled | Ready |
 | 3. Current step: the good controller fails, the bad one passes | Ready |
 | 4. Delay and margin: every correction arrives late | Ready |
+| 5. True against measured: the log is perfect and the torque is wrong | Ready |
 | 7. Load step: a recovery test that cannot fail | Ready |
-| 5, 6, 8, 9 | Planned, listed on the home page |
+| 6, 8, 9 | Planned, listed on the home page |
 
 ## Run
 
