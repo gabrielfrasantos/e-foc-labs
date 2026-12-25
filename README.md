@@ -3,6 +3,8 @@
 Interactive labs that teach field-oriented control. Each lab has three steps: predict a number, measure it on a
 simulated motor in 3D, then break something on purpose.
 
+**Open the labs: https://gabrielfrasantos.github.io/e-foc-labs/** (updated with every merge to `main`).
+
 | Lab | Status |
 |---|---|
 | 1. Transforms: three currents, two steady numbers | Ready |
