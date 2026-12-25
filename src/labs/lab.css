@@ -6,6 +6,7 @@
 .stage svg circle { fill: var(--soft); }
 .callout { position: absolute; max-width: 25%; font-size: 14px; line-height: 1.3; pointer-events: none; }
 .callout.right { text-align: right; }
+.without-scene > :not(.failed) { visibility: hidden; }
 .failed { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; }
 .transport { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; margin-top: 12px; }
 .transport output { min-width: 5.2em; text-align: right; }

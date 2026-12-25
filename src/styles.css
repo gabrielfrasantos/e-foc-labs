@@ -7,6 +7,9 @@
   --line: light-dark(#d5d9de, #313947);
   --speed: light-dark(#1260ad, #3987e5);
   --current: light-dark(#c1121f, #e0525c);
+  --phase-a: light-dark(#b45f06, #d07f1e);
+  --phase-b: light-dark(#0f8a6d, #23a179);
+  --phase-c: light-dark(#8a4fc9, #a06fe0);
   --accent: light-dark(#0b4f8a, #6fb0f5);
   --on-accent: light-dark(#ffffff, #0f1217);
   --good: light-dark(#18713a, #57c27f);

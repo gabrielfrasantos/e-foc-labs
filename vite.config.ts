@@ -8,6 +8,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: resolve(import.meta.dirname, 'index.html'),
+        transforms: resolve(import.meta.dirname, 'labs/transforms/index.html'),
         loadStep: resolve(import.meta.dirname, 'labs/load-step/index.html'),
       },
     },

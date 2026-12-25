@@ -1,33 +1,44 @@
 export interface Point {
-  readonly timeMs: number;
+  readonly x: number;
   readonly value: number;
+}
+
+export interface Axis {
+  readonly start: number;
+  readonly end: number;
+  readonly ticks: readonly number[]; // every second one is dropped on a narrow screen
+  readonly unit: string;
+}
+
+export interface Trace {
+  readonly colour: string; // a CSS custom property
+  readonly points: readonly Point[];
+  readonly label?: string;
 }
 
 export interface ChartModel {
   readonly title: string;
   readonly unit: string;
-  readonly colour: string; // a CSS custom property
   readonly height: number;
-  readonly trace: readonly Point[];
-  readonly playheadMs: number;
+  readonly axis: Axis;
+  readonly traces: readonly Trace[];
+  readonly playhead: number;
   readonly range: readonly [low: number, high: number];
   readonly digits: number;
   readonly reference?: number;
   readonly band?: number;
   readonly theory?: readonly Point[];
-  readonly marks?: readonly { readonly timeMs: number; readonly label: string; readonly row: number }[];
-  readonly showTimeAxis: boolean;
+  readonly marks?: readonly { readonly x: number; readonly label: string; readonly row: number }[];
+  readonly showAxis: boolean;
 }
 
-export const chartStartMs = -50;
-export const chartEndMs = 400;
 const margin = { left: 52, right: 14, top: 30, bottom: 8 };
 
-export const timeAt = (offsetX: number, width: number) => {
+export function positionAt(axis: Axis, offsetX: number, width: number): number {
   const plot = width - margin.left - margin.right;
-  const time = chartStartMs + ((offsetX - margin.left) / plot) * (chartEndMs - chartStartMs);
-  return Math.min(Math.max(time, chartStartMs), chartEndMs);
-};
+  const position = axis.start + ((offsetX - margin.left) / plot) * (axis.end - axis.start);
+  return Math.min(Math.max(position, axis.start), axis.end);
+}
 
 export function tickValues([low, high]: readonly [number, number], count: number): number[] {
   const rough = (high - low) / count;
@@ -39,38 +50,55 @@ export function tickValues([low, high]: readonly [number, number], count: number
 
 export function drawChart(svg: SVGSVGElement, model: ChartModel): void {
   const width = svg.clientWidth;
-  const height = model.height + (model.showTimeAxis ? 22 : 0);
+  const height = model.height + (model.showAxis ? 22 : 0);
   const [low, high] = model.range;
   const right = width - margin.right;
   const bottom = model.height - margin.bottom;
-  const x = (time: number) => margin.left + ((time - chartStartMs) / (chartEndMs - chartStartMs)) * (right - margin.left);
-  const y = (value: number) => bottom - ((value - low) / (high - low)) * (bottom - margin.top);
-  const inside = (value: number) => Math.min(Math.max(value, low), high);
-  const path = (points: readonly Point[]) => points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.timeMs).toFixed(1)} ${y(inside(p.value)).toFixed(1)}`).join('');
+  const { axis } = model;
+  const x = (position: number) => margin.left + ((position - axis.start) / (axis.end - axis.start)) * (right - margin.left);
+  const y = (value: number) => bottom - ((Math.min(Math.max(value, low), high) - low) / (high - low)) * (bottom - margin.top);
+  const path = (points: readonly Point[]) => points.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(p.x).toFixed(1)} ${y(p.value).toFixed(1)}`).join('');
 
-  const grid = tickValues(model.range, model.height > 180 ? 5 : 3).map((value) => `<path class="grid" d="M${margin.left} ${y(value)}H${right}"/><text class="tick" x="${margin.left - 8}" y="${y(value) + 4}" text-anchor="end">${value.toFixed(model.digits)}</text>`);
-  const times = (width < 480 ? [0, 200, 400] : [0, 100, 200, 300, 400]).map((time) => `<path class="grid" d="M${x(time)} ${margin.top}V${bottom}"/>${model.showTimeAxis ? `<text class="tick" x="${x(time)}" y="${height - 6}" text-anchor="${time === 400 ? 'end' : 'middle'}">${time} ms</text>` : ''}`);
-  const band = model.reference === undefined || model.band === undefined ? '' : bandMarkup(model.reference, model.band);
-  const shown = model.trace.filter(({ timeMs }) => timeMs >= chartStartMs && timeMs <= model.playheadMs);
-  const head = shown.at(-1);
+  const levels = tickValues(model.range, model.height > 180 ? 5 : 3).map((value) => `<path class="grid" d="M${margin.left} ${y(value)}H${right}"/><text class="tick" x="${margin.left - 8}" y="${y(value) + 4}" text-anchor="end">${value.toFixed(model.digits).replace('-', '−')}</text>`);
+  const ticks = axis.ticks.filter((_, i) => width >= 480 || i % 2 === 0);
+  const columns = ticks.map((tick) => `<path class="grid" d="M${x(tick)} ${margin.top}V${bottom}"/>${model.showAxis ? `<text class="tick" x="${x(tick)}" y="${height - 6}" text-anchor="${tick === axis.end ? 'end' : 'middle'}">${tick}${axis.unit}</text>` : ''}`);
 
-  function bandMarkup(reference: number, halfBand: number): string {
-    const top = y(inside(reference + halfBand));
-    return `<rect class="band" x="${margin.left}" y="${top}" width="${right - margin.left}" height="${Math.max(y(inside(reference - halfBand)) - top, 1)}"/><path class="reference" d="M${margin.left} ${y(reference)}H${right}"/>`;
-  }
-
-  const marks = (model.marks ?? []).map(({ timeMs, label, row }) => {
-    const flip = x(timeMs) > width - 180;
-    return `<path class="mark" d="M${x(timeMs)} ${margin.top}V${bottom}"/><text class="note" x="${x(timeMs) + (flip ? -6 : 6)}" y="${bottom - 8 - 18 * row}" text-anchor="${flip ? 'end' : 'start'}">${label}</text>`;
-  });
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('height', String(height));
   svg.innerHTML = [
     `<text class="title" x="0" y="16">${model.title} <tspan class="unit">${model.unit}</tspan></text>`,
-    ...grid, ...times, band,
+    key(model.traces, width),
+    ...levels, ...columns, band(),
     model.theory ? `<path class="theory" d="${path(model.theory)}"/>` : '',
-    ...marks,
-    shown.length > 1 ? `<path class="trace" stroke="var(${model.colour})" d="${path(shown)}"/>` : '',
-    head ? `<circle class="head" cx="${x(head.timeMs)}" cy="${y(inside(head.value))}" r="5" fill="var(${model.colour})"/>` : '',
+    ...marks(), ...model.traces.map(trace),
   ].join('');
+
+  function band(): string {
+    if (model.reference === undefined || model.band === undefined) return '';
+    const top = y(model.reference + model.band);
+    return `<rect class="band" x="${margin.left}" y="${top}" width="${right - margin.left}" height="${Math.max(y(model.reference - model.band) - top, 1)}"/><path class="reference" d="M${margin.left} ${y(model.reference)}H${right}"/>`;
+  }
+
+  function marks(): string[] {
+    return (model.marks ?? []).map(({ x: position, label, row }) => {
+      const flip = x(position) > width - 180;
+      return `<path class="mark" d="M${x(position)} ${margin.top}V${bottom}"/><text class="note" x="${x(position) + (flip ? -6 : 6)}" y="${bottom - 8 - 18 * row}" text-anchor="${flip ? 'end' : 'start'}">${label}</text>`;
+    });
+  }
+
+  function trace({ colour, points }: Trace): string {
+    const shown = points.filter((point) => point.x >= axis.start && point.x <= model.playhead);
+    const head = shown.at(-1);
+    if (!head) return '';
+    return `<path class="trace" stroke="var(${colour})" d="${path(shown)}"/><circle class="head" cx="${x(head.x)}" cy="${y(head.value)}" r="5" fill="var(${colour})"/>`;
+  }
+}
+
+// Names the traces at the right of the title, in the order they are drawn
+function key(traces: readonly Trace[], width: number): string {
+  const named = traces.filter(({ label }) => label);
+  return named.map(({ colour, label }, i) => {
+    const left = width - margin.right - (named.length - i) * 52;
+    return `<path class="trace" stroke="var(${colour})" d="M${left} 11h16"/><text class="note" x="${left + 22}" y="16">${label}</text>`;
+  }).join('');
 }

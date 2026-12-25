@@ -1,0 +1,21 @@
+.stage.wide canvas { height: clamp(340px, 52vh, 500px); color: var(--ink); }
+.tag { position: absolute; left: 0; top: 0; font-size: 15px; font-weight: 600; pointer-events: none; white-space: nowrap; }
+.tag.wall { font-weight: 400; font-size: 14px; }
+.under { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px clamp(20px, 3vw, 44px); align-items: start; }
+.views { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 0 14px; }
+.predict { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px clamp(20px, 3vw, 44px); align-items: start; }
+.predict h2 { grid-column: 1 / -1; }
+.meters td, .meters th { font-size: 17px; }
+.meters th { text-align: left; font-weight: 400; position: static; }
+.meters { margin-bottom: 14px; max-width: 420px; }
+.outcome td, .outcome th { padding-block: 11px; font-size: 16px; }
+.outcome th:first-child, .outcome td:first-child { text-align: left; padding-left: 0; font-weight: 600; }
+.outcome td:last-child, .outcome th:last-child { padding-right: 0; white-space: nowrap; }
+
+@media (max-width: 860px) {
+  .under, .predict { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .stage.wide canvas { height: 330px; }
+  .outcome td, .outcome th { padding-inline: 5px; font-size: 14px; }
+}

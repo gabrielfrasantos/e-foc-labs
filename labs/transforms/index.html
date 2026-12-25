@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transforms lab</title>
+  <meta name="description" content="An interactive motor-control lab. The current of a brushless motor is drawn in 3D as a thread along one turn of the rotor. The reader turns the view with the rotor until the thread is straight, then finds the checks that catch wrong transform code.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+  <link rel="stylesheet" href="../../src/labs/transforms/transforms.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 1: transforms</span></nav>
+  <main>
+    <section class="first">
+      <h1>Three currents, two steady numbers</h1>
+      <p class="lead">A motor needs three currents that never stop changing to make a torque that never changes. Turn your view with the rotor and the same currents stand still. The hard part is how fast to turn.</p>
+      <div class="stage wide" id="stage">
+        <canvas id="scene" role="img" aria-label="A motor on the left. To its right, the motor's current is drawn as a thread along one turn of the rotor, with a shadow on the wall behind and one on the floor."></canvas>
+        <span class="tag" data-anchor="a">a</span>
+        <span class="tag" data-anchor="b">b</span>
+        <span class="tag" data-anchor="c">c</span>
+        <span class="tag" data-anchor="north">N</span>
+        <span class="tag wall" data-anchor="firstWall" id="first-wall"></span>
+        <span class="tag wall" data-anchor="secondWall" id="second-wall"></span>
+      </div>
+      <div class="transport">
+        <button class="main" id="play" type="button">Play</button>
+        <input type="range" id="angle" min="0" max="360" step="0.5" value="360" aria-label="Rotor angle in degrees">
+        <output id="clock" for="angle"></output>
+      </div>
+      <div class="under">
+        <div>
+          <label class="slider" for="factor"><span>Turn the view with the rotor, multiplied by <output id="factor-out"></output></span><input type="range" id="factor" min="0" max="6" step="1" value="0"></label>
+          <p class="small soft" id="factor-note"></p>
+        </div>
+        <div class="views">
+          <button type="button" data-view="corner">From the corner</button>
+          <button type="button" data-view="end">Along the shaft</button>
+          <button type="button" data-view="side">From the side</button>
+        </div>
+      </div>
+      <p>The thick arrow is the current in the motor. The three coloured arrows are what the phases a, b and c add to it, each along its own direction. N is magnetic north as the coils feel it. The rotor carries four north poles, so N goes round four times while the rotor goes round once. The thread is where the arrow has been, and its shadows are the two numbers that describe it.</p>
+    </section>
+
+    <section class="predict">
+      <h2>Predict first</h2>
+      <div>
+        <p>The rotor is at 7.5°. This motor has 4 pole pairs, so its electrical angle is 30°. The meters show:</p>
+        <table class="meters"><tbody id="meters"></tbody></table>
+        <details>
+          <summary>How to work it out</summary>
+          <p>Clarke turns three currents into two. Park then turns those two with the rotor, by the electrical angle <i>θ</i>:</p>
+          <div class="formula"><math display="block"><mtable columnalign="left"><mtr><mtd><msub><mi>i</mi><mi>α</mi></msub><mo>=</mo><msub><mi>i</mi><mi>a</mi></msub></mtd></mtr><mtr><mtd><msub><mi>i</mi><mi>β</mi></msub><mo>=</mo><mo>(</mo><msub><mi>i</mi><mi>b</mi></msub><mo>−</mo><msub><mi>i</mi><mi>c</mi></msub><mo>)</mo><mo>/</mo><msqrt><mn>3</mn></msqrt></mtd></mtr><mtr><mtd><msub><mi>i</mi><mi>d</mi></msub><mo>=</mo><msub><mi>i</mi><mi>α</mi></msub><mi>cos</mi><mi>θ</mi><mo>+</mo><msub><mi>i</mi><mi>β</mi></msub><mi>sin</mi><mi>θ</mi></mtd></mtr><mtr><mtd><msub><mi>i</mi><mi>q</mi></msub><mo>=</mo><mo>−</mo><msub><mi>i</mi><mi>α</mi></msub><mi>sin</mi><mi>θ</mi><mo>+</mo><msub><mi>i</mi><mi>β</mi></msub><mi>cos</mi><mi>θ</mi></mtd></mtr></mtable></math></div>
+          <p>For the last question, count turns. The current vector turns four times while the rotor turns once.</p>
+        </details>
+      </div>
+      <div>
+        <div class="guess">
+          <label for="guess-d"><i>i</i><sub>d</sub>, the current along the magnet, A<small id="d-check"></small></label><input type="number" id="guess-d" step="0.1" inputmode="text">
+          <label for="guess-q"><i>i</i><sub>q</sub>, the current that makes torque, A<small id="q-check"></small></label><input type="number" id="guess-q" step="0.1" inputmode="text">
+          <label for="guess-swings">Code that uses the rotor's own angle instead of the electrical one: how many times does its <i>i</i><sub>q</sub> swing in one turn?<small id="swings-check"></small></label><input type="number" id="guess-swings" min="0" step="1" inputmode="numeric">
+        </div>
+        <button class="main" id="check" type="button">Check</button>
+        <label class="slider" for="current" style="margin-top:18px"><span>Current in the motor <output id="current-out"></output></span><input type="range" id="current" min="3" max="8" step="0.5" value="5"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <p>Multiply by 4 and press Play: both numbers stand still. Then try 1, which is the rotor's own angle.</p>
+      <div class="figures">
+        <div><b id="first"></b><span id="first-name"></span></div>
+        <div><b id="second"></b><span id="second-name"></span></div>
+        <div><b id="size"></b><span>length of the current arrow, A</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="phase-chart" role="img" aria-label="Phase currents against rotor angle"></svg>
+        <svg id="view-chart" role="img" aria-label="The two numbers of the view against rotor angle"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p style="margin-top:14px"><b>The length never moves, whatever the multiplier.</b> Turning an arrow does not change how long it is. So a correct length says nothing about the angle.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Rotor, °</th><th><i>i</i><sub>a</sub>, A</th><th><i>i</i><sub>b</sub>, A</th><th><i>i</i><sub>c</sub>, A</th><th>First, A</th><th>Second, A</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the code</h2>
+      <p>Four versions of the transform code read the same currents. Three are wrong in ways that happen on real projects. Choose the checks that let only the correct one through.</p>
+      <div class="trial">
+        <div>
+          <label class="check"><input type="checkbox" data-check="length" checked> The arrow has the right length, all turn</label>
+          <label class="check"><input type="checkbox" data-check="once"> <span><i>i</i><sub>q</sub> is right with the rotor at 0°</span></label>
+          <label class="check"><input type="checkbox" data-check="steady"> <span><i>i</i><sub>q</sub> stays the same, all turn</span></label>
+          <p class="small soft" style="margin-top:10px">Each check allows an error of 2 % of the current.</p>
+        </div>
+        <div>
+          <table class="outcome"><thead><tr><th>Version</th><th>Length</th><th>At 0°</th><th>Steady</th><th>Result</th></tr></thead><tbody id="verdicts"></tbody></table>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px">At 0° the rotor angle and the electrical angle are both zero, so forgetting the pole pairs changes nothing there. A bench test that only reads the current with the rotor parked at zero passes that mistake every time.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>Another motor has 7 pole pairs and the code forgets them. How often does <i>i</i><sub>q</sub> swing per turn?</p><details><summary>Answer</summary><p>Six times. The current turns seven times, the view turns once, and six turns are left over.</p></details></div>
+        <div><p>Why is <i>i</i><sub>α</sub> exactly <i>i</i><sub>a</sub>?</p><details><summary>Answer</summary><p>The α axis lies along phase a, the three currents add up to zero, and Clarke's factor of 2/3 is chosen to keep the amplitude. The price: the power formula needs a factor of 3/2.</p></details></div>
+        <div><p>A drive controls <i>i</i><sub>q</sub> with the rotor's own angle. What does this motor do without a load?</p><details><summary>Answer</summary><p>It swings back and forth and comes to rest at 30°. The controller sees a steady <i>i</i><sub>q</sub>, but the real one is <i>i</i><sub>q</sub> cos 3<i>θ</i>, which is zero at 30° and pushes back after it. The controller's plot looks perfect while the motor stands still.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The currents come from the same simulated Teknic M-2310P and controllers as the other labs, at a steady 300 rpm. The drive that makes them is always correct here. Only the code that reads them is broken, so the motor does not react to your mistakes.</p>
+      <p>Left out: current-sensor noise and offset, encoder steps, dead time and PWM ripple. On a real drive each check needs a wider tolerance than 2 %.</p>
+      <p>Theory: <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/foc.md">e-foc, field-oriented control</a>.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the slot count and the winding are typical, not the real motor's.</footer>
+  <script type="module" src="../../src/labs/transforms/main.ts"></script>
+</body>
+</html>
