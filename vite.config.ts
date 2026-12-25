@@ -17,6 +17,7 @@ export default defineConfig({
         saturation: resolve(import.meta.dirname, 'labs/saturation/index.html'),
         identification: resolve(import.meta.dirname, 'labs/identification/index.html'),
         board: resolve(import.meta.dirname, 'labs/board/index.html'),
+        position: resolve(import.meta.dirname, 'labs/position/index.html'),
         modes: resolve(import.meta.dirname, 'labs/modes/index.html'),
         loadStep: resolve(import.meta.dirname, 'labs/load-step/index.html'),
       },

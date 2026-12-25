@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Position step lab</title>
+  <meta name="description" content="An interactive motor-control lab. The reader sends a 3D robot arm to a target, predicts its top speed and how far it runs past, and learns why a position loop that passes a short test overshoots on a long move. A planned move fixes it.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+  <link rel="stylesheet" href="../../src/labs/position/position.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 12: position step</span></nav>
+  <main>
+    <section class="first">
+      <h1>Start to brake in time</h1>
+      <p class="lead">A position controller asks for speed: the farther the target, the faster. One number, its gain, says how fast. A high gain arrives early, but the motor must still be able to stop. Send the arm one and a half turns away and find out when it cannot.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="A motor on a round table turns an orange arm. The pale green arm is the target. A red arrow at the tip shows how hard the motor pushes, and a red area shows how far the arm went past the target."></canvas>
+            <span class="tag part" data-anchor="target">target</span>
+            <span class="tag part" data-anchor="arm" id="arm-tag"></span>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="0" max="1200" step="5" value="0" aria-label="Time after the request, in milliseconds">
+            <output id="clock" for="time"></output>
+          </div>
+          <p class="small soft" style="margin-top:8px">The red arrow is the push of the motor. When it points against the motion, the motor brakes. Played 4 times slower than real.</p>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <fieldset class="loops speeds">
+            <legend>The move</legend>
+            <label class="check"><input type="radio" name="move" value="10"> 10°</label>
+            <label class="check"><input type="radio" name="move" value="90"> 90°</label>
+            <label class="check"><input type="radio" name="move" value="540" checked> 540°</label>
+          </fieldset>
+          <fieldset class="loops">
+            <legend>The request</legend>
+            <label class="check"><input type="radio" name="request" value="jump" checked> jumps to the target</label>
+            <label class="check"><input type="radio" name="request" value="plan"> follows a plan, up to 5 turns per second</label>
+          </fieldset>
+          <label class="slider" for="gain" style="margin-top:12px"><span>Gain of the position loop <output id="gain-out"></output></span><input type="range" id="gain" min="4" max="30" step="1" value="8"></label>
+          <p>The controller asks for this speed: gain × error. It counts half a turn of error at most. The motor can change the speed by 65 turns per second, every second.</p>
+          <div class="guess">
+            <label for="guess-speed">Highest speed, turns per second<small id="speed-check"></small></label><input type="number" id="guess-speed" step="0.1" inputmode="decimal">
+            <label for="guess-past">How far past the target, °<small id="past-check"></small></label><input type="number" id="guess-past" step="1" inputmode="decimal">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p><b>Speed:</b> on a long move the error is more than half a turn, so the controller asks for gain × ½ turn per second. A short move ends before the arm gets that fast.</p>
+            <p><b>Past the target:</b> to stop, the arm needs speed² / (2 × 65) turns. The controller starts to brake half a turn before the target. If the arm needs more than that, the rest is roughly how far it goes past.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="speed"></b><span>highest speed, turns per second</span></div>
+        <div><b id="past"></b><span>past the target</span></div>
+        <div><b id="arrival"></b><span>until it stays within 1°, ms</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="angle-chart" role="img" aria-label="Requested and real angle against time"></svg>
+        <svg id="speed-chart" role="img" aria-label="Speed of the arm against time"></svg>
+        <svg id="current-chart" role="img" aria-label="Motor current against time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p style="margin-top:14px"><b>Try the gains 15 and 20 on the long move.</b> With 15 the arm stops on the target. With 20 the motor brakes with its full 3 A and still runs a quarter turn too far. The rule puts the border at 16: there the arm needs the whole half turn to stop.</p>
+      <p><b>Now try gain 20 on the short moves.</b> Nothing goes wrong. The arm never gets fast enough to have a problem. A short test says that this gain is good.</p>
+      <p><b>Then let the request follow a plan.</b> It speeds up, travels and slows down within what the motor can do, and the arm only has to follow. The long move is now fast and exact, at any gain of the slider.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Time, ms</th><th>Request, °</th><th>Angle, °</th><th>Speed, turns/s</th><th>Current, A</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the machine</h2>
+      <p>The arm must do three moves. Somebody tuned it with the 10° move, found the gain 20, and shipped it. A move passes if the arm is in place in time and never goes more than 1° past the target. Make all three pass.</p>
+      <div class="trial">
+        <div>
+          <label class="slider" for="trial-gain"><span>Gain of the position loop <output id="trial-gain-out"></output></span><input type="range" id="trial-gain" min="4" max="30" step="1" value="20"></label>
+          <fieldset class="loops">
+            <legend>The request</legend>
+            <label class="check"><input type="radio" name="trial-request" value="jump" checked> jumps to the target</label>
+            <label class="check"><input type="radio" name="trial-request" value="plan"> follows a plan</label>
+          </fieldset>
+          <label class="slider" for="acceleration" style="margin-top:12px"><span>The plan speeds up by <output id="acceleration-out"></output></span><input type="range" id="acceleration" min="5" max="100" step="5" value="90" disabled></label>
+        </div>
+        <div>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px"><b>No gain passes all three.</b> A gain that is safe for the long move is too slow for the short one. A plan separates the two jobs: it decides how fast the arm moves, and the gain only corrects what is left. But a plan is a promise. The motor can give 65 turns per second, every second. A plan that asks for nearly all of it, or for more, leaves nothing to correct with: the arm falls behind and runs past again.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>A common rule says: the position loop should be 5 times slower than the speed loop. Here that allows a gain of 20. Why is this not enough?</p><details><summary>Answer</summary><p>The rule keeps the loops from disturbing each other. It assumes that the motor can always do what the loops ask. On a long move the current is at its limit, and then no loop has anything left to give.</p></details></div>
+        <div><p>You put a heavier tool on the arm, and the motor can change the speed only half as fast. What is the highest safe gain now?</p><details><summary>Answer</summary><p>About 11 instead of 16. The braking distance grows with the square of the speed, so half the braking allows 1.4 times less speed, not half.</p></details></div>
+        <div><p>How do you test a position controller, so that this fault cannot hide?</p><details><summary>Answer</summary><p>With the longest and fastest move that the machine will make, and with its heaviest load. Record the current too. If it sits at its limit while the arm brakes, there is no reserve.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The motor is the same simulated Teknic M-2310P as in the other labs, with an arm on its shaft and a current limit of 3 A. The speed loop has 100 rad/s. The position loop, its limit of half a turn and the plan work as in e-foc. The arm moves flat over the table, so its weight does not pull.</p>
+      <p>Left out: dry friction, an arm that bends, and cables. A real plan often also limits how suddenly the acceleration starts, which is kinder to the mechanics. e-foc can do that as well.</p>
+      <p>Theory: e-foc, <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/position-loop-cascade-p.md">position loop</a> and <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/position-motion-profile.md">motion profile</a>.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the slot count and the winding are typical, not the real motor's.</footer>
+  <script type="module" src="../../src/labs/position/main.ts"></script>
+</body>
+</html>
