@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { ThreePhase } from '../sim/transforms';
 import { bottom, buildLevelRing, GlassTube, radius } from './glassTube';
-import { buildCoils, buildFrame, buildNeedle, buildRotor, buildStatorCore, front, shaftRadius } from './motorParts';
+import { buildCoils, buildFrame, buildNeedle, buildRotor, buildStatorCore, front } from './motorParts';
 import { Stage } from './stage';
+import { buildWheel, solid } from './wheel';
 
 export interface WheelPose {
   readonly angle: number; // rad
@@ -25,8 +26,6 @@ const unitsPerAmpere = 0.45;
 const view = { fieldOfView: 20, target: new THREE.Vector3(-0.2, -0.7, 0), from: new THREE.Vector3(-0.32, 0.24, 1), width: 14.6, height: 11 };
 
 const painted = new THREE.MeshStandardMaterial({ color: '#8d949f', roughness: 0.75 });
-const steel = new THREE.MeshStandardMaterial({ color: '#a4abb4', metalness: 0.75, roughness: 0.35 });
-const saffron = new THREE.MeshStandardMaterial({ color: '#ff9d00', roughness: 0.5 });
 
 // A brake holds the wheel of a motor and lets go. The tube shows the current that the speed controller asks for.
 export class WheelBench {
@@ -43,7 +42,7 @@ export class WheelBench {
     Object.assign(this.stage.controls, { minAzimuthAngle: -0.9, maxAzimuthAngle: 0.9, minPolarAngle: 0.8, maxPolarAngle: 1.6 });
     this.requested = buildNeedle(new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 3.3);
     this.requested.position.z = wheelDepth + wheel.thickness / 2 + 0.1;
-    this.rotor.add(buildRotor(wheelDepth + 1), ...buildWheel());
+    this.rotor.add(buildRotor(wheelDepth + 1), ...buildWheel(wheel, wheelDepth));
     const motor = new THREE.Group();
     motor.position.x = motorX;
     motor.add(buildFrame('#3a414b'), buildStatorCore(), this.coils.group, this.rotor, this.requested, this.brake, buildBlock());
@@ -76,31 +75,6 @@ export class WheelBench {
     };
     return this.stage.locate(points[anchor]);
   }
-}
-
-function solid(geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number): THREE.Mesh {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
-}
-
-// Four spokes, one of them coloured
-function buildWheel(): THREE.Object3D[] {
-  const outline = new THREE.Shape().absarc(0, 0, wheel.outer, 0, 2 * Math.PI, false);
-  outline.holes.push(new THREE.Path().absarc(0, 0, wheel.inner, 0, 2 * Math.PI, true));
-  const rim = solid(new THREE.ExtrudeGeometry(outline, { depth: wheel.thickness, bevelEnabled: false, curveSegments: 64 }), steel, 0, 0, wheelDepth - wheel.thickness / 2);
-  const hub = solid(new THREE.CylinderGeometry(shaftRadius + 0.25, shaftRadius + 0.25, wheel.thickness, 40), steel, 0, 0, wheelDepth);
-  hub.rotation.x = Math.PI / 2;
-  const spokes = [0, 1, 2, 3].map((quarter) => {
-    const angle = (quarter * Math.PI) / 2;
-    const middle = (wheel.inner + shaftRadius) / 2;
-    const spoke = solid(new THREE.BoxGeometry(wheel.inner - shaftRadius, 0.26, 0.3), quarter === 0 ? saffron : steel, middle * Math.cos(angle), middle * Math.sin(angle), wheelDepth);
-    spoke.rotation.z = angle;
-    return spoke;
-  });
-  const mark = solid(new THREE.BoxGeometry(wheel.outer - wheel.inner, 0.3, 0.04), saffron, (wheel.inner + wheel.outer) / 2, 0, wheelDepth + wheel.thickness / 2);
-  return [rim, hub, ...spokes, mark];
 }
 
 function buildBrake(): THREE.Group {

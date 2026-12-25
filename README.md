@@ -14,6 +14,7 @@ simulated motor in 3D, then break something on purpose.
 | 7. Load step: a recovery test that cannot fail | Ready |
 | 8. Saturation: hold the wheel, let go, and watch the integral pay back | Ready |
 | 9. Identification: one winding, three meters, and the factors 2 and √3 | Ready |
+| 10. Torque, speed or position: push the wheel and feel the mode | Ready |
 
 ## Run
 
