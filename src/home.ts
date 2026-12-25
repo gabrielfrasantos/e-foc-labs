@@ -14,7 +14,7 @@ const labs: readonly Lab[] = [
   { name: 'True against measured', teaches: 'The controller can see a perfect current while the torque is wrong.', path: 'labs/true-torque/index.html' },
   { name: 'Offset, gain and dead time', teaches: 'Each hardware error leaves ripple at its own frequency. A faster loop cleans the log, not the torque.', path: 'labs/ripple/index.html' },
   { name: 'Load step', teaches: 'A recovery test that never leaves its band has measured nothing.', path: 'labs/load-step/index.html' },
-  { name: 'Saturation', teaches: 'What the integral does while the drive is at its limit.' },
+  { name: 'Saturation', teaches: 'An integral that keeps adding at the limit makes the motor race afterwards.', path: 'labs/saturation/index.html' },
   { name: 'Identification', teaches: 'Datasheet values are line to line. The factors of 2 and √3 matter.' },
 ];
 

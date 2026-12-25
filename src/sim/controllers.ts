@@ -58,7 +58,11 @@ export function speedGains(motor: MotorParameters, bandwidth: number, integral: 
   return { kp, integralZero: integral ? integralZero : 0 };
 }
 
-export class SpeedController {
+export interface SpeedLaw {
+  compute(reference: number, measured: number): number; // A
+}
+
+export class SpeedController implements SpeedLaw {
   private readonly pi: IncrementalPi;
 
   constructor(gains: SpeedGains, private readonly maxCurrent: number, samplePeriod: number) {

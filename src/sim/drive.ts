@@ -1,3 +1,4 @@
+import type { SpeedLaw } from './controllers';
 import { CurrentController, SpeedController, speedGains } from './controllers';
 import { legVoltages, spaceVectorDuties } from './modulation';
 import type { MotorParameters } from './motor';
@@ -16,6 +17,7 @@ export interface DriveSetup {
   readonly speedBandwidth: number; // rad/s
   readonly currentBandwidth: number; // rad/s
   readonly integral: boolean;
+  readonly speedLaw?: SpeedLaw; // replaces e-foc's speed controller
 }
 
 // The 20 kHz current loop inside the 1 kHz speed loop, in the order e-foc runs them.
@@ -26,7 +28,7 @@ export class Drive {
   directCurrentReference = 0; // A
 
   private readonly currentLoop: CurrentController;
-  private readonly speedLoop: SpeedController;
+  private readonly speedLoop: SpeedLaw;
   private duties: ThreePhase = { a: 0.5, b: 0.5, c: 0.5 };
   private ticks = 0;
   private measuredSpeed = 0;
@@ -36,7 +38,7 @@ export class Drive {
     const { motor } = setup;
     this.plant = new Plant(motor);
     this.currentLoop = new CurrentController(motor, setup.currentBandwidth, controlPeriod);
-    this.speedLoop = new SpeedController(speedGains(motor, setup.speedBandwidth, setup.integral), motor.maxCurrent, outerPeriod);
+    this.speedLoop = setup.speedLaw ?? new SpeedController(speedGains(motor, setup.speedBandwidth, setup.integral), motor.maxCurrent, outerPeriod);
   }
 
   get currentQ(): number {
