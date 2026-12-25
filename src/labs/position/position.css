@@ -1,0 +1,2 @@
+.slider:has(input:disabled) { opacity: 0.45; }
+.predict fieldset + fieldset { margin-top: 12px; }
