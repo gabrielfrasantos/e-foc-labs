@@ -3,7 +3,7 @@ import '@fontsource-variable/literata';
 interface Lab {
   readonly name: string;
   readonly teaches: string;
-  readonly path?: string;
+  readonly path: string;
 }
 
 const labs: readonly Lab[] = [
@@ -15,9 +15,9 @@ const labs: readonly Lab[] = [
   { name: 'Offset, gain and dead time', teaches: 'Each hardware error leaves ripple at its own frequency. A faster loop cleans the log, not the torque.', path: 'labs/ripple/index.html' },
   { name: 'Load step', teaches: 'A recovery test that never leaves its band has measured nothing.', path: 'labs/load-step/index.html' },
   { name: 'Saturation', teaches: 'An integral that keeps adding at the limit makes the motor race afterwards.', path: 'labs/saturation/index.html' },
-  { name: 'Identification', teaches: 'Datasheet values are line to line. The factors of 2 and √3 matter.' },
+  { name: 'Identification', teaches: 'Datasheet values are line to line. Miss a factor of 2 or √3 and the drive still seems to work.', path: 'labs/identification/index.html' },
 ];
 
 document.getElementById('labs')!.innerHTML = labs
-  .map(({ name, teaches, path }, i) => `<li><b>${i + 1}. ${path ? `<a href="${path}">${name}</a>` : name}</b><span>${teaches}</span><span class="soft">${path ? 'Ready' : 'Planned'}</span></li>`)
+  .map(({ name, teaches, path }, i) => `<li><b>${i + 1}. <a href="${path}">${name}</a></b><span>${teaches}</span></li>`)
   .join('');

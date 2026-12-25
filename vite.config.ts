@@ -15,6 +15,7 @@ export default defineConfig({
         ripple: resolve(import.meta.dirname, 'labs/ripple/index.html'),
         trueTorque: resolve(import.meta.dirname, 'labs/true-torque/index.html'),
         saturation: resolve(import.meta.dirname, 'labs/saturation/index.html'),
+        identification: resolve(import.meta.dirname, 'labs/identification/index.html'),
         loadStep: resolve(import.meta.dirname, 'labs/load-step/index.html'),
       },
     },
