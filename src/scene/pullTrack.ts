@@ -1,11 +1,11 @@
 import * as THREE from 'three';
+import { buildRing } from './ring';
 
 const inner = 4.15;
 const outer = 5.15;
 const middle = (inner + outer) / 2;
 const base = -1.2;
 const mean = 1.75;
-const steps = 360;
 const ballRadius = 0.36;
 const heightPerAmpere = 0.42;
 
@@ -32,7 +32,11 @@ export class PullTrack {
     this.depth = heightPerAmpere * current;
     this.polePairs = polePairs;
     this.track.geometry.dispose();
-    this.track.geometry = this.buildGeometry();
+    this.track.geometry = buildRing({
+      inner, outer, base,
+      height: (angle) => this.height(angle),
+      colour: (angle) => low.clone().lerp(high, (1 - Math.cos(polePairs * angle)) / 2),
+    });
   }
 
   showBall(angle: number): void {
@@ -45,33 +49,5 @@ export class PullTrack {
 
   private height(angle: number): number {
     return mean - this.depth * Math.cos(this.polePairs * angle);
-  }
-
-  // Three strips of quads: the top, the outer side and the inner side
-  private buildGeometry(): THREE.BufferGeometry {
-    const positions: number[] = [];
-    const colours: number[] = [];
-    const index: number[] = [];
-    const corners = [[inner, true], [outer, true], [outer, true], [outer, false], [inner, false], [inner, true]] as const;
-    for (let i = 0; i <= steps; i += 1) {
-      const angle = (i / steps) * 2 * Math.PI;
-      const shade = low.clone().lerp(high, (1 - Math.cos(this.polePairs * angle)) / 2);
-      for (const [radius, top] of corners) {
-        positions.push(radius * Math.cos(angle), radius * Math.sin(angle), top ? this.height(angle) : base);
-        colours.push(shade.r, shade.g, shade.b);
-      }
-      if (i === steps) continue;
-      const row = i * corners.length;
-      for (const [from, to] of [[0, 1], [2, 3], [4, 5]] as const) {
-        const next = row + corners.length;
-        index.push(row + from, row + to, next + from, next + from, row + to, next + to);
-      }
-    }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-    geometry.setIndex(index);
-    geometry.computeVertexNormals();
-    return geometry;
   }
 }

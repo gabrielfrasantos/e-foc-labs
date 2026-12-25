@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offset, gain and dead time lab</title>
+  <meta name="description" content="An interactive motor-control lab. Two 3D tracks around a motor show the torque and the controller's log over one turn. The reader predicts how many bumps each hardware error leaves, reads them from a spectrum, then learns why a faster loop cleans the log and not the torque.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+  <link rel="stylesheet" href="../../src/labs/ripple/ripple.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 6: offset, gain and dead time</span></nav>
+  <main>
+    <section class="first">
+      <h1>Count the bumps to find the fault</h1>
+      <p class="lead">A motor should pull evenly through the whole turn. A small error in a sensor or in the inverter makes the torque go up and down instead. Each kind of error does this a fixed number of times per turn, so the number gives it away.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="A motor lying on its back with two ring tracks around it. The height of the outer, red track is the torque at each angle of the rotor. The inner, blue track is the current in the controller's log. A ball on each track moves with the rotor."></canvas>
+            <span class="tag part" data-anchor="torque">torque</span>
+            <span class="tag part" data-anchor="log">log</span>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="0" max="360" step="1" value="0" aria-label="Angle of the rotor, in degrees">
+            <output id="clock" for="time"></output>
+          </div>
+          <p class="small soft" style="margin-top:8px">One turn of the rotor. The height shows the ripple only, strongly enlarged: 5 % is about the height of a ball.</p>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <fieldset class="loops">
+            <legend>What is wrong</legend>
+            <label class="check"><input type="radio" name="fault" value="offset" checked> One sensor always reads 0.15 A too much</label>
+            <label class="check"><input type="radio" name="fault" value="gain"> One sensor reads 10 % too high</label>
+            <label class="check"><input type="radio" name="fault" value="deadTime"> The inverter has 1 µs of dead time</label>
+          </fieldset>
+          <label class="slider" for="speed"><span>Speed <output id="speed-out"></output></span><input type="range" id="speed" min="600" max="3000" step="300" value="1500"></label>
+          <div class="guess">
+            <label for="guess-bumps">Bumps in one turn of the rotor<small id="bumps-check"></small></label><input type="number" id="guess-bumps" min="0" step="1" inputmode="numeric">
+            <label for="guess-frequency">Frequency of the ripple, Hz<small id="frequency-check"></small></label><input type="number" id="guess-frequency" min="0" step="1" inputmode="decimal">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p>Look at it from the turning rotor, which has <i>p</i> = 4 pole pairs. It passes four electrical turns per real turn.</p>
+            <p>An <b>offset</b> is a constant arrow that stands still in the motor. The rotor sweeps past it once per electrical turn.</p>
+            <p>A <b>gain error</b> grows and shrinks with the current of that phase. The current also turns, and together they repeat twice.</p>
+            <p><b>Dead time</b> pushes against each phase current and flips when the current changes sign. Three phases with two flips each make six.</p>
+            <p>Multiply by <i>p</i> for bumps per turn, then by the turns per second.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="torque-ripple"></b><span>ripple of the torque</span></div>
+        <div><b id="log-ripple"></b><span>ripple in the log</span></div>
+        <div><b id="strongest"></b><span>frequency of the largest ripple</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="ripple-chart" role="img" aria-label="Ripple of the torque and of the log against the angle of the rotor"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div class="charts" style="margin-top:20px"><svg class="bars" id="spectrum" role="img" aria-label="Size of the ripple at each multiple of the electrical frequency"></svg></div>
+      <p style="margin-top:14px"><b>Change the speed.</b> The bumps per turn stay the same and the frequency moves with the speed. So count in multiples of the electrical frequency, as the lower chart does. A hum that stays at one frequency at every speed has another cause.</p>
+      <p><b>Compare the two tracks.</b> With a sensor error, the log looks better than the torque. The controller believes the sensor, so it bends the real current until the wrong reading is smooth. Dead time is different: the sensors are right, and the log shows exactly what the torque does.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Rotor, °</th><th>Torque, %</th><th>Log, %</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the repair</h2>
+      <p>Three motors hum at 1500 rpm, each with one of the faults. Make them quiet, which means a torque ripple of at most 1 %. Try the bandwidth first and look at the log. Then look at the torque.</p>
+      <div class="trial">
+        <div>
+          <label class="slider" for="bandwidth"><span>Current-loop bandwidth <output id="bandwidth-out"></output></span><input type="range" id="bandwidth" min="1000" max="8000" step="500" value="2000"></label>
+          <label for="judge">What you look at</label>
+          <select id="judge"><option value="seenCurrent">The current in the log</option><option value="trueCurrent">A torque sensor on the shaft</option></select>
+          <fieldset class="loops">
+            <legend>Repairs</legend>
+            <label class="check"><input type="checkbox" name="cure" value="offset"> Measure the offsets with no current</label>
+            <label class="check"><input type="checkbox" name="cure" value="gain"> Calibrate the sensors against each other</label>
+            <label class="check"><input type="checkbox" name="cure" value="deadTime"> Compensate the dead time</label>
+          </fieldset>
+        </div>
+        <div>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px">A faster loop follows its sensors better, and that includes their errors. So the log gets cleaner while the torque gets worse. The bandwidth helps only against dead time, because that error enters after the controller and the sensors see it. Repair a sensor error in the sensor.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>You have no torque sensor. How can the log still show you a sensor offset?</p><details><summary>Answer</summary><p>Make the loop slow. Then it cannot follow the sensor error, the real current stays smooth, and the log shows the error at nearly full size. Try the idea with the numbers above: slower is more honest.</p></details></div>
+        <div><p>You count 24 bumps per turn on a motor with 12 slots and 8 magnets. Is it dead time?</p><details><summary>Answer</summary><p>Maybe not. The magnets of such a motor also pull at the teeth 24 times per turn. This is cogging. Switch the drive off and turn the shaft by hand: cogging stays, dead time is gone.</p></details></div>
+        <div><p>With one sensor 10 % too high, the ripple is not the only error. What else is wrong?</p><details><summary>Answer</summary><p>The mean. The controller sees about 3 % more current than there is, so it gives about 3 % too little. That is the steady error of lab 5, in small.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The motor is the same simulated Teknic M-2310P as in the other labs, with a request of 2 A. Another machine holds the speed. The first part uses a bandwidth of 2000 rad/s. The faults are chosen large enough to see, and the repairs work perfectly, which real ones do not.</p>
+      <p>Left out: cogging, sensor noise, switching ripple, the voltage drop of the transistors, and the short time at each sign change in which a real phase current stays at zero.</p>
+      <p>Theory: <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/disturbances-and-noise.md">e-foc, disturbances and noise</a>.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the slot count and the winding are typical, not the real motor's.</footer>
+  <script type="module" src="../../src/labs/ripple/main.ts"></script>
+</body>
+</html>
