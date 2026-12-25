@@ -10,6 +10,7 @@ export default defineConfig({
         home: resolve(import.meta.dirname, 'index.html'),
         transforms: resolve(import.meta.dirname, 'labs/transforms/index.html'),
         alignment: resolve(import.meta.dirname, 'labs/alignment/index.html'),
+        currentStep: resolve(import.meta.dirname, 'labs/current-step/index.html'),
         loadStep: resolve(import.meta.dirname, 'labs/load-step/index.html'),
       },
     },
