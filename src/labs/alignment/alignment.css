@@ -1,0 +1,5 @@
+.tag { font-weight: 400; font-size: 14px; padding: 0 5px; border-radius: 4px; background: var(--stage); }
+.predict .loops { margin-bottom: 12px; }
+@container (max-width: 560px) {
+  .stage .tag { font-size: 13px; }
+}

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alignment lab</title>
+  <meta name="description" content="An interactive motor-control lab. The stator pulls the rotor of a brushless motor to a known angle, drawn in 3D as a ball on a track with four valleys. The reader predicts where the rotor stops and how fast it swings, then repairs the test that decides when it has settled.">
+  <link rel="stylesheet" href="../../src/styles.css">
+  <link rel="stylesheet" href="../../src/labs/lab.css">
+  <link rel="stylesheet" href="../../src/labs/alignment/alignment.css">
+</head>
+<body>
+  <nav class="top"><a href="../../index.html">All labs</a><span class="soft">Lab 2: alignment</span></nav>
+  <main>
+    <section class="first">
+      <h1>Standing still is not the same as settled</h1>
+      <p class="lead">At power-up a drive does not know where its rotor is. So it switches on a fixed magnetic field, waits until the rotor stops, and calls that angle zero. The waiting is where it goes wrong.</p>
+      <div class="bench">
+        <div>
+          <div class="stage" id="stage">
+            <canvas id="scene" role="img" aria-label="A motor lying on its back. Around it runs a track with four valleys and four hills. A ball on the track shows the angle of the rotor."></canvas>
+            <span class="tag" data-anchor="0">0°</span>
+            <span class="tag" data-anchor="45">45°</span>
+            <span class="tag" data-anchor="90">90°</span>
+            <span class="tag" data-anchor="180">180°</span>
+            <span class="tag" data-anchor="270">270°</span>
+          </div>
+          <div class="transport">
+            <button class="main" id="play" type="button">Play</button>
+            <input type="range" id="time" min="0" max="500" step="1" value="0" aria-label="Time after the field is switched on, in milliseconds">
+            <output id="clock" for="time"></output>
+          </div>
+          <p class="small soft" style="margin-top:8px">The track is the pull of the field: the rotor moves as if it were the ball. Played 40 times slower than real.</p>
+        </div>
+        <div class="predict">
+          <h2>Predict first</h2>
+          <label class="slider" for="start"><span>The rotor starts at <output id="start-out"></output></span><input type="range" id="start" min="0" max="90" step="5" value="80"></label>
+          <label class="slider" for="current"><span>Field current <output id="current-out"></output></span><input type="range" id="current" min="0.5" max="3" step="0.5" value="1"></label>
+          <fieldset class="loops">
+            <legend>What the drive keeps constant</legend>
+            <label class="check"><input type="radio" name="hold" value="current" checked> The current</label>
+            <label class="check"><input type="radio" name="hold" value="voltage"> The voltage</label>
+          </fieldset>
+          <div class="guess">
+            <label for="guess-rest">Angle where the rotor ends up, °<small id="rest-check"></small></label><input type="number" id="guess-rest" step="1" inputmode="decimal">
+            <label for="guess-swing">Swings per second with the current held<small id="swing-check"></small></label><input type="number" id="guess-swing" min="0" step="0.1" inputmode="decimal">
+          </div>
+          <details>
+            <summary>How to work it out</summary>
+            <p>The field repeats once per pole pair, and this motor has <i>p</i> = 4. So there are four resting places per turn, and the rotor goes to the nearest.</p>
+            <p>Close to rest the pull grows with the distance, like a spring. Torque per ampere is <i>K</i> = 0.0384 N·m/A and the inertia is <i>J</i> = 7.06 × 10<sup>−6</sup> kg·m²:</p>
+            <div class="formula"><math display="block"><mi>f</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><mi>π</mi></mrow></mfrac><msqrt><mfrac><mrow><mi>p</mi><mi>K</mi><mi>I</mi></mrow><mi>J</mi></mfrac></msqrt></math></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Measure it</h2>
+      <div class="figures">
+        <div><b id="end"></b><span>angle after 500 ms</span></div>
+        <div><b id="frequency"></b><span>swings per second</span></div>
+        <div><b id="remaining"></b><span>still swinging, each way, near the end</span></div>
+      </div>
+      <div class="plots charts" id="plots">
+        <svg id="angle-chart" role="img" aria-label="Rotor angle against time"></svg>
+        <svg id="motion-chart" role="img" aria-label="Movement per millisecond against time"></svg>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <p style="margin-top:14px"><b>Now hold the voltage instead, and play it again.</b> The swing is gone. A turning rotor makes a voltage of its own in the windings. If the drive holds the voltage, that drives a current which brakes the rotor, about 180 times as hard as the bearing does here. If the drive holds the current, it fights that braking current and the rotor keeps swinging.</p>
+      <p class="small soft">The held current swings about 9 % slower than the formula. The current loop answers the rotor's own voltage a little late, and the rotor feels that delay as extra inertia.</p>
+      <details><summary>Show the numbers</summary><div class="scroll"><table><thead><tr><th>Time, ms</th><th>Rotor, °</th><th>Moved in 1 ms, °</th></tr></thead><tbody id="rows"></tbody></table></div></details>
+    </section>
+
+    <section>
+      <h2>Now break the test</h2>
+      <p>The drive calls the rotor settled when it has moved less than some angle per millisecond, for some time. Below, one test meets four motors. A good test finds the right angle or gives no answer. It never accepts a wrong one.</p>
+      <div class="trial">
+        <div>
+          <label class="slider" for="still"><span>Still means less than <output id="still-out"></output></span><input type="range" id="still" min="-2" max="0.3" step="0.01" value="-0.52"></label>
+          <label class="slider" for="window"><span>for at least <output id="window-out"></output></span><input type="range" id="window" min="1" max="40" step="1" value="2"></label>
+          <label class="check"><input type="checkbox" id="first"> Pull the rotor to 22.5° first, then to 0°, and check that it came back</label>
+        </div>
+        <div>
+          <ul class="verdicts" id="verdicts"></ul>
+          <p class="conclusion" id="conclusion" aria-live="polite"></p>
+        </div>
+      </div>
+      <p style="margin-top:22px">A swinging rotor stands still twice per swing, exactly where it is most wrong. A rotor balanced on the hilltop never moves, and neither does the reading of an unplugged encoder. No amount of waiting tells those two from a settled rotor. You have to move the field and see whether the rotor follows. e-foc does this: it holds the field a quarter of an electrical turn ahead first.</p>
+    </section>
+
+    <section>
+      <h2>Check yourself</h2>
+      <div class="questions">
+        <div><p>You make the field current four times as large. What happens to the swings per second?</p><details><summary>Answer</summary><p>They double. The frequency grows with the square root of the current, as a stiffer spring does.</p></details></div>
+        <div><p>The rotor may rest in any of four places. How can the drive accept them all as zero?</p><details><summary>Answer</summary><p>Because the windings cannot tell them apart. At all four, a north pole faces phase a, so the electrical angle is zero. Only a position sensor with an index mark knows which of the four it is.</p></details></div>
+        <div><p>The accepted angle is wrong by 10° of rotor angle. How much torque is left?</p><details><summary>Answer</summary><p>About 77 %. Ten degrees of rotor is 40° electrical, and cos 40° = 0.77. At 22.5° there would be none.</p></details></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What this model leaves out</h2>
+      <p>The motor is the same simulated Teknic M-2310P as in the other labs. The current is held by the same current controller, with a bandwidth of 2000 rad/s. The voltage is held at the current times the winding resistance. The four motors in the test all use 1 A.</p>
+      <p>Left out: cogging, encoder steps, dry friction while the rotor moves, and a load on the shaft. Each of them moves the accepted angle a little. A static friction of 0.1 mN·m keeps the balanced rotor in place.</p>
+      <p>Theory: <a href="https://github.com/embedded-pro/e-foc/blob/main/documentation/theory/alignment.md">e-foc, motor alignment</a>.</p>
+    </section>
+  </main>
+  <footer>e-foc labs. The drawing is simplified: the slot count and the winding are typical, not the real motor's.</footer>
+  <script type="module" src="../../src/labs/alignment/main.ts"></script>
+</body>
+</html>

@@ -6,8 +6,9 @@ simulated motor in 3D, then break something on purpose.
 | Lab | Status |
 |---|---|
 | 1. Transforms: three currents, two steady numbers | Ready |
+| 2. Alignment: standing still is not the same as settled | Ready |
 | 7. Load step: a recovery test that cannot fail | Ready |
-| 2–6, 8, 9 | Planned, listed on the home page |
+| 3–6, 8, 9 | Planned, listed on the home page |
 
 ## Run
 
