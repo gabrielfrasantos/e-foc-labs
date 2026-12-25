@@ -3,7 +3,7 @@
 Interactive labs that teach field-oriented control. Each lab has three steps: predict a number, measure it on a
 simulated motor in 3D, then break something on purpose.
 
-**Open the labs: https://gabrielfrasantos.github.io/e-foc-labs/** (updated with every merge to `main`).
+**Open the labs: [foc.gfdossantos.com](https://foc.gfdossantos.com)**
 
 | Lab | Status |
 |---|---|
@@ -28,6 +28,9 @@ npm run dev
 ```
 
 `npm test` runs the tests. `npm run build` checks the types and writes a static site to `dist/`.
+
+Cloudflare tests, builds and deploys each push to `main`: build command `npm test && npm run build`, deploy command
+`npx cf deploy ./dist`.
 
 ## Structure
 
